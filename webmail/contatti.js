@@ -40,8 +40,10 @@
  *   carattere i suggerimenti dalla rubrica, i più vicini prima, e il primo
  *   indirizzo che inizia così viene completato nel campo (con l'archivio solo
  *   se si è già collegati: non chiede l'accesso).
- * - Lettura: il pulsante accanto al mittente lo aggiunge alla rubrica; se il
- *   mittente non c'è, una riga sopra l'email propone "Aggiungi / No, grazie".
+ * - Lettura: il pulsante accanto al mittente lo aggiunge alla rubrica, quello
+ *   accanto ad "A:" aggiunge un destinatario (se sono più d'uno si sceglie quale);
+ *   se il mittente non c'è, una riga sopra l'email propone "Aggiungi / No, grazie"
+ *   (in Inviata e Bozze il primo destinatario che non è nella rubrica).
  *   Gli indirizzi rifiutati non vengono più proposti (localStorage del browser).
  */
 
@@ -442,6 +444,51 @@ const ContattiRubrica = {
             showToast('Indirizzo del mittente non disponibile', 'error');
             return;
         }
+        this.aggiungiIndirizzo(email, nome);
+    },
+
+    /**
+     * Aggiunge alla rubrica un destinatario dell'email aperta (riga "A:"): uno solo
+     * si apre subito, con più indirizzi un piccolo menu sotto il pulsante per scegliere.
+     */
+    aggiungiDestinatario(pulsante) {
+        document.getElementById('sceltaDestinatario')?.remove();
+        const miei = this.mieiIndirizzi();
+        const elenco = this.indirizzi(document.getElementById('detailTo')?.textContent)
+            .filter(x => !miei.has(x.email.toLowerCase()));
+        if (!elenco.length) {
+            showToast('Nessun indirizzo del destinatario da aggiungere', 'info');
+            return;
+        }
+        if (elenco.length === 1) {
+            this.aggiungiIndirizzo(elenco[0].email, elenco[0].nome);
+            return;
+        }
+        const menu = document.createElement('div');
+        menu.id = 'sceltaDestinatario';
+        menu.className = 'scelta-destinatario';
+        menu.innerHTML = '<div class="scelta-destinatario-titolo">Quale destinatario aggiungere?</div>' + elenco.map((x, i) =>
+            `<button type="button" data-i="${i}">${this.esc(x.nome ? `${x.nome} <${x.email}>` : x.email)}`
+            + `${this.inRubrica(x.email) ? ' <small>(già nei contatti)</small>' : ''}</button>`).join('');
+        menu.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-i]');
+            if (!b) return;
+            menu.remove();
+            const x = elenco[Number(b.dataset.i)];
+            this.aggiungiIndirizzo(x.email, x.nome);
+        });
+        pulsante.insertAdjacentElement('afterend', menu);
+        // un clic fuori dal menu lo chiude
+        setTimeout(() => document.addEventListener('click', function chiudi(e) {
+            if (!menu.contains(e.target)) {
+                menu.remove();
+                document.removeEventListener('click', chiudi);
+            }
+        }), 0);
+    },
+
+    /** Finestra del contatto nuovo con indirizzo e nome; se l'indirizzo c'è già, solo un avviso */
+    aggiungiIndirizzo(email, nome = '') {
         const esistente = this.contatti.find(c => String(c.email || '').toLowerCase() === email.toLowerCase());
         if (esistente && this.caricati) {
             showToast(`${email} è già nella rubrica come ${this.nomeCompleto(esistente)}`, 'info');
@@ -479,7 +526,9 @@ const ContattiRubrica = {
         return String(testo || '').split(/[,;]/).map(parte => {
             const m = parte.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
             const email = (m ? m[2] : parte).trim();
-            return { email, nome: (m ? m[1] : '').trim() };
+            // "info@x.it" <info@x.it>: un indirizzo al posto del nome non e' un nome
+            const nome = (m ? m[1] : '').trim();
+            return { email, nome: nome.includes('@') ? '' : nome };
         }).filter(x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email));
     },
 
@@ -522,11 +571,16 @@ const ContattiRubrica = {
      * riga sopra l'email. Con l'archivio solo se si è già collegati (non chiede
      * l'accesso) e con un ruolo che può creare contatti.
      */
-    async proponiMittente(da) {
+    async proponiMittente(da, destinatari = '') {
         const riga = document.getElementById('bannerContatto');
         if (!riga) return;
         riga.hidden = true;
-        const mittente = this.mittente(da);
+        // Inviata/Bozze (destinatari passati da index.php): il primo destinatario da proporre
+        let mittente = this.mittente(da);
+        if (destinatari) {
+            if (!(await this.suggerimentiPronti())) return;
+            mittente = this.indirizzi(destinatari).find(x => this.daProporre(x.email)) || null;
+        }
         this.mittenteCorrente = mittente ? mittente.email : '';
         this.mittenteTesto = mittente && mittente.nome ? `${mittente.nome} <${mittente.email}>` : this.mittenteCorrente;
         if (!mittente || !(await this.suggerimentiPronti())) return;
@@ -547,7 +601,10 @@ const ContattiRubrica = {
             <span><strong>${this.esc(testo)}</strong> non è nei contatti</span>
             <button type="button" class="archivia-btn-primario" data-azione="aggiungi">Aggiungi</button>
             <button type="button" class="archivia-btn-secondario" data-azione="no">No, grazie</button>`;
-        riga.querySelector('[data-azione="aggiungi"]').addEventListener('click', () => this.aggiungiMittente());
+        riga.querySelector('[data-azione="aggiungi"]').addEventListener('click', () => {
+            const [x] = this.indirizzi(this.mittenteTesto);
+            this.aggiungiIndirizzo(email, x ? x.nome : '');
+        });
         riga.querySelector('[data-azione="no"]').addEventListener('click', () => {
             this.ignora([email]);
             riga.hidden = true;
@@ -713,5 +770,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (da) {
         da.hidden = false;
         da.addEventListener('click', () => ContattiRubrica.aggiungiMittente());
+    }
+    const a = document.getElementById('aggiungiDestinatarioBtn');
+    if (a) {
+        a.hidden = false;
+        a.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ContattiRubrica.aggiungiDestinatario(a);
+        });
     }
 });

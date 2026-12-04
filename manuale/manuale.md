@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.13 · novembre 2026
+Versione 1.14 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -451,6 +451,9 @@ possono aggiungere, modificare ed eliminare i contatti.
   «… non è nei contatti» con **Aggiungi** e **No, grazie**. Il pulsante 👤+ accanto al mittente
   lo aggiunge in qualsiasi momento. Per una PEC viene proposto l'indirizzo «per conto di», non
   quello del gestore.
+- **Leggendo un'email inviata**: il pulsante 👤+ accanto ad **A:** aggiunge un destinatario (se
+  sono più d'uno, un piccolo menu chiede quale; i tuoi indirizzi non sono proposti). In **Inviata**
+  e **Bozze** la riga «… non è nei contatti» propone il primo destinatario che non è in rubrica.
 - **Scrivendo**: in **A**, **Cc** e **Ccn** compaiono dal primo carattere i contatti che
   corrispondono, e il primo indirizzo che inizia così viene completato nel campo (Tab o Invio
   per accettarlo, Esc per toglierlo, le frecce per sceglierne un altro).

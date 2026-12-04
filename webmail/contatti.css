@@ -253,6 +253,44 @@
     color: var(--accento);
 }
 
+/* Scelta del destinatario da aggiungere ai contatti (più indirizzi in "A:") */
+.email-detail-field { position: relative; }
+
+.scelta-destinatario {
+    position: absolute;
+    z-index: 50;
+    top: 100%;
+    left: 0;
+    min-width: 260px;
+    max-width: 90vw;
+    padding: 4px;
+    border: 1px solid var(--bordo);
+    border-radius: var(--raggio);
+    background: var(--bianco);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+
+.scelta-destinatario-titolo {
+    padding: 4px 8px;
+    color: var(--testo-tenue);
+    font-size: 12px;
+}
+
+.scelta-destinatario button {
+    display: block;
+    width: 100%;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--raggio);
+    background: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.scelta-destinatario button:hover { background: var(--selezione); }
+
 @media (max-width: 640px) {
     .contatti-corpo { padding: 12px; }
     .contatti-griglia { grid-template-columns: 1fr; }
