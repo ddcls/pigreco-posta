@@ -38,11 +38,13 @@ const BozzeEmail = {
     account: '',            // account della bozza (bloccato all'apertura del compose)
     ultimoStato: '',        // contenuto all'ultimo salvataggio (o all'apertura)
     salvando: null,         // Promise del salvataggio in corso
+    inviando: false,        // sendEmail in corso: niente salvataggio automatico
+    giro: 0,                // cambia a ogni email nuova e dopo l'invio: un salvataggio di prima non tocca la finestra
     INTERVALLO: 30000,
 
     init() {
         setInterval(() => {
-            if (this.aperta() && this.modificata() && !this.vuota()) this.salva(true);
+            if (this.aperta() && !this.inviando && this.modificata() && !this.vuota()) this.salva(true);
         }, this.INTERVALLO);
         // "Modifica bozza" visibile solo aprendo un'email della cartella Bozze
         document.getElementById('emailList')?.addEventListener('click', (e) => {
@@ -88,6 +90,7 @@ const BozzeEmail = {
 
     /** Fine di openComposeModal: nuova finestra, il contenuto iniziale non è una modifica. */
     inizia() {
+        this.giro++;
         this.uid = 0;
         this.account = document.getElementById('composeAccountId')?.value || '';
         document.getElementById('composeBozzaUid').value = '';
@@ -120,6 +123,7 @@ const BozzeEmail = {
         dati.set('bozza', '1');
         dati.set('bozza_uid', String(this.uid || ''));
         const statoInviato = this.stato();
+        const giro = this.giro;
         const allegatiInviati = [...selectedFiles.map(f => ({ filename: f.name, size: f.size })), ...forwardedAttachmentsList];
         const btn = document.querySelector('.btn-salva-bozza');
         if (btn) btn.disabled = true;
@@ -129,6 +133,12 @@ const BozzeEmail = {
             .then(r => r.json().catch(() => { throw new Error('Errore HTTP ' + r.status); }))
             .then(data => {
                 if (!data.success) throw new Error(data.error || 'Bozza non salvata');
+                // email gia' inviata o finestra riaperta per un'altra email: questo salvataggio non tocca
+                // la finestra (prima ci rimetteva gli allegati dell'email precedente)
+                if (giro !== this.giro) {
+                    this.aggiornaElenco();
+                    return true;
+                }
                 const vecchio = this.uid;
                 // Modificata durante il salvataggio? (prima di ribasare gli allegati)
                 const invariata = this.stato() === statoInviato;
@@ -194,6 +204,7 @@ const BozzeEmail = {
     /** Dopo un invio riuscito (sendEmail): il server ha già cancellato la bozza. */
     dopoInvio() {
         const cera = !!this.uid;
+        this.giro++;
         this.uid = 0;
         this.ultimoStato = '';
         this.scriviStato('');

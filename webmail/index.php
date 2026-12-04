@@ -335,6 +335,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                                 <div class="email-detail-field">
                                     <strong>A:</strong>
                                     <span id="detailTo">Sconosciuto</span>
+                                    <button type="button" id="aggiungiDestinatarioBtn" class="aggiungi-mittente-btn" hidden title="Aggiungi il destinatario ai contatti"><i class="fas fa-user-plus"></i></button>
                                 </div>
                             </div>
                             <div class="email-detail-field email-detail-data">
@@ -1714,7 +1715,10 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                     contentTitle.textContent = data.subject || '(nessun oggetto)';
                     document.getElementById('detailSubject').textContent = data.subject || '(nessun oggetto)';
                     document.getElementById('detailFrom').textContent = data.from || 'Sconosciuto';
-                    if (typeof ContattiRubrica !== 'undefined') ContattiRubrica.proponiMittente(data.from || '');
+                    // posta inviata e bozze: si propone il destinatario (il mittente siamo noi)
+                    if (typeof ContattiRubrica !== 'undefined') {
+                        ContattiRubrica.proponiMittente(data.from || '', ['sent', 'draft'].includes(emailFolder) ? (data.to || '') : '');
+                    }
                     const avatar = document.getElementById('detailAvatar');
                     if (avatar) {
                         const nomeMittente = String(data.from || '?').replace(/^["'\s]+/, '');
@@ -3627,6 +3631,13 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                 alert('Errore: Form di composizione non disponibile');
                 return;
             }
+            // Salvataggio della bozza in corso (anche quello automatico ogni 30 s): si invia quando è finito.
+            // Prima il salvataggio finiva dopo l'invio e rimetteva gli allegati nella finestra, così la
+            // nuova email si apriva con gli allegati di quella appena spedita (e restava una bozza in più).
+            if (typeof BozzeEmail !== 'undefined' && BozzeEmail.salvando) {
+                BozzeEmail.salvando.finally(() => sendEmail());
+                return;
+            }
             
             // ✅ LEGGI I DATI PRIMA DI QUALSIASI MODIFICA AL FORM
             const formData = new FormData(form);
@@ -3710,6 +3721,8 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
             sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Invio in corso...';
             
             // ✅ INVIO (FormData contiene TUTTI i dati originali)
+            // niente salvataggio automatico della bozza mentre l'email parte
+            if (typeof BozzeEmail !== 'undefined') BozzeEmail.inviando = true;
             fetch('send_email.php', {
                 method: 'POST',
                 body: formData
@@ -3725,6 +3738,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
             .then(data => {
                 sendBtn.innerHTML = originalText;
                 sendBtn.disabled = false;
+                if (typeof BozzeEmail !== 'undefined') BozzeEmail.inviando = false;
                 
                 if (data.success) {
                     showToast(data.message, 'success');
@@ -3763,6 +3777,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
             .catch(error => {
                 sendBtn.innerHTML = originalText;
                 sendBtn.disabled = false;
+                if (typeof BozzeEmail !== 'undefined') BozzeEmail.inviando = false;
                 alert(`Errore di rete durante l'invio:\n${error.message}`);
             });
         }
@@ -5515,6 +5530,10 @@ function toggleSettingsDropdown(event) {
         if (typeof selectedFiles !== 'undefined') {
             selectedFiles = [];
         }
+        // allegati presi dalla bozza o dall'email inoltrata: reset() non svuota i campi nascosti
+        forwardedAttachmentsList = [];
+        const campoInoltro = document.getElementById('forwardOriginalEmail');
+        if (campoInoltro) campoInoltro.value = '';
         
     }
     // ===================================================================   
