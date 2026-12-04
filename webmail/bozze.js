@@ -40,6 +40,7 @@ const BozzeEmail = {
     salvando: null,         // Promise del salvataggio in corso
     inviando: false,        // sendEmail in corso: niente salvataggio automatico
     giro: 0,                // cambia a ogni email nuova e dopo l'invio: un salvataggio di prima non tocca la finestra
+    orfani: {},             // giro → UID della bozza salvata quando la finestra era gia' passata ad altro
     INTERVALLO: 30000,
 
     init() {
@@ -96,6 +97,8 @@ const BozzeEmail = {
         document.getElementById('composeBozzaUid').value = '';
         this.scriviStato('');
         setTimeout(() => { this.ultimoStato = this.stato(); }, 350);
+        // colore della casella mittente (attesa.js)
+        if (typeof EmailInAttesa !== 'undefined') EmailInAttesa.colora();
     },
 
     scriviStato(testo) {
@@ -103,16 +106,13 @@ const BozzeEmail = {
         if (el) el.textContent = testo;
     },
 
-    /** Salva (o aggiorna) la bozza. @return Promise<bool> */
-    salva(automatico = false) {
-        if (this.salvando) return this.salvando;
-        if (this.vuota()) {
-            if (!automatico) showToast('L\'email è vuota: niente da salvare', 'info');
-            return Promise.resolve(false);
-        }
+    /**
+     * Dati della bozza dalla finestra di scrittura (anche per le email messe in attesa, attesa.js):
+     * { dati: FormData per send_email.php, allegatiInviati: allegati nell'ordine in cui la bozza li avrà }.
+     */
+    preparaDati() {
         if (typeof updateHiddenTextarea === 'function') updateHiddenTextarea();
-        const form = document.getElementById('composeForm');
-        const dati = new FormData(form);
+        const dati = new FormData(document.getElementById('composeForm'));
         selectedFiles.forEach(f => dati.append('attachments[]', f));
         const fwd = document.getElementById('forwardOriginalEmail');
         if (fwd && fwd.value.trim() !== '') {
@@ -122,9 +122,22 @@ const BozzeEmail = {
         if (ed && !(dati.get('body') || '').trim()) dati.set('body', ed.innerHTML.trim());
         dati.set('bozza', '1');
         dati.set('bozza_uid', String(this.uid || ''));
+        const allegatiInviati = [...selectedFiles.map(f => ({ filename: f.name, size: f.size })),
+            ...forwardedAttachmentsList.map(a => ({ ...a }))];
+        return { dati, allegatiInviati };
+    },
+
+    /** Salva (o aggiorna) la bozza. @return Promise<bool> */
+    salva(automatico = false) {
+        if (this.salvando) return this.salvando;
+        if (this.vuota()) {
+            if (!automatico) showToast('L\'email è vuota: niente da salvare', 'info');
+            return Promise.resolve(false);
+        }
+        const { dati, allegatiInviati } = this.preparaDati();
+        const fwd = document.getElementById('forwardOriginalEmail');
         const statoInviato = this.stato();
         const giro = this.giro;
-        const allegatiInviati = [...selectedFiles.map(f => ({ filename: f.name, size: f.size })), ...forwardedAttachmentsList];
         const btn = document.querySelector('.btn-salva-bozza');
         if (btn) btn.disabled = true;
         this.scriviStato('Salvataggio…');
@@ -136,6 +149,8 @@ const BozzeEmail = {
                 // email gia' inviata o finestra riaperta per un'altra email: questo salvataggio non tocca
                 // la finestra (prima ci rimetteva gli allegati dell'email precedente)
                 if (giro !== this.giro) {
+                    // l'email messa in attesa nel frattempo (attesa.js) sostituisce questa bozza, non ne crea un'altra
+                    if (data.bozza_uid) this.orfani[giro] = data.bozza_uid;
                     this.aggiornaElenco();
                     return true;
                 }

@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.14 · dicembre 2026
+Versione 1.15 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -390,8 +390,23 @@ destra scrive una nuova email.
    allegati dell'email originale sono già inclusi.
 6. Premi **Invia**. Una copia viene salvata nella cartella **Inviata**.
 
-Con **–** in alto la finestra si riduce in basso a destra, per consultare altre email mentre
-scrivi.
+**Più email insieme (email in attesa)**
+
+Con **–** in alto l'email va **in attesa**: la finestra si chiude e in basso a sinistra compare
+una **linguetta** con la casella e l'oggetto. Puoi così consultare altre email, rispondere o
+scriverne un'altra, anche da un'altra casella.
+
+- Cliccando una linguetta l'email torna nella finestra com'era, con testo, destinatari e
+  allegati. Se ne stavi scrivendo un'altra, quella va in attesa al suo posto.
+- Anche aprendo **Nuova email**, **Rispondi** o **Inoltra** con un'email già aperta, quella che
+  c'era va in attesa: non si perde niente.
+- Si possono tenere **fino a 5** email in attesa.
+- Ogni email messa in attesa viene salvata subito nella cartella **Bozze** della sua casella:
+  resta anche se chiudi la pagina. Una linguetta a righe non è ancora salvata; se chiudi la
+  pagina in quel momento, il browser chiede conferma.
+- La **×** sulla linguetta chiude l'email in attesa (se è salvata resta nelle Bozze).
+- Ogni casella ha il suo **colore**: lo hanno la testata della finestra, la riga **Da** e le
+  linguette, così si vede subito da quale casella si sta scrivendo.
 
 Per avere più spazio per scrivere:
 
