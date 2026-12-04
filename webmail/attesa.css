@@ -1,0 +1,113 @@
+/*
+ * PiGreco Posta
+ * Copyright (C) 2026 Criscione Enzo
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Questo programma è software libero: puoi ridistribuirlo e/o modificarlo
+ * secondo i termini della GNU Affero General Public License come pubblicata
+ * dalla Free Software Foundation, versione 3 della licenza o (a tua scelta)
+ * qualsiasi versione successiva.
+ *
+ * Questo programma è distribuito nella speranza che sia utile, ma SENZA
+ * ALCUNA GARANZIA; senza neppure la garanzia implicita di COMMERCIABILITÀ
+ * o di IDONEITÀ PER UN PARTICOLARE SCOPO. Vedi la GNU Affero General
+ * Public License per i dettagli.
+ *
+ * Dovresti aver ricevuto una copia della GNU Affero General Public License
+ * insieme a questo programma (file LICENSE). In caso contrario, vedi
+ * <https://www.gnu.org/licenses/>.
+ */
+
+/* Email in attesa (attesa.js): linguette in basso e colore della casella nella finestra di scrittura */
+
+.email-in-attesa {
+    position: fixed;
+    left: 12px;
+    bottom: 0;
+    z-index: 10003;                 /* sopra la finestra di scrittura: si passa da un'email all'altra */
+    display: flex;
+    gap: 6px;
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+}
+
+.email-in-attesa[hidden] { display: none; }
+
+.attesa-linguetta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 220px;
+    flex-shrink: 0;
+    padding: 7px 6px 7px 10px;
+    border-radius: 10px 10px 0 0;
+    background: var(--colore-casella, var(--accento));
+    color: #fff;
+    box-shadow: 0 -3px 12px rgba(0, 0, 0, .25);
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.attesa-linguetta:hover,
+.attesa-linguetta:focus-visible { filter: brightness(1.1); outline: none; }
+
+.attesa-non-salvata { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 6px, transparent 6px 12px); }
+
+.attesa-testo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    line-height: 1.25;
+}
+
+.attesa-casella,
+.attesa-oggetto {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.attesa-casella { font-size: 11px; opacity: .85; }
+.attesa-oggetto { font-weight: 700; }
+
+.attesa-chiudi {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .15);
+    color: #fff;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 22px;
+}
+
+.attesa-chiudi:hover { background: rgba(255, 255, 255, .35); }
+
+/* Finestra di scrittura con il colore della casella mittente */
+.compose-modal-scrivi[data-colorata] {
+    box-shadow: 0 0 0 3px var(--colore-casella), var(--ombra-forte);
+}
+
+.compose-modal-scrivi[data-colorata] .compose-modal-header {
+    background: var(--colore-casella);
+}
+
+.compose-modal-scrivi[data-colorata] .compose-da {
+    padding: 1px 8px;
+    border-radius: var(--raggio);
+    background: var(--colore-casella);
+    color: #fff;
+}
+
+/* Telefono: la finestra di scrittura è a tutto schermo, le linguette coprirebbero Invia */
+@media (max-width: 960px) {
+    body:has(#composeModal[style*="flex"]) .email-in-attesa { display: none; }
+    /* sopra la barra delle pagine in fondo alla lista; a destra resta il pulsante ＋ */
+    .email-in-attesa { bottom: calc(52px + env(safe-area-inset-bottom)); max-width: calc(100vw - 100px); }
+    .attesa-linguetta { border-radius: 10px; }
+    .attesa-linguetta { width: 170px; }
+}

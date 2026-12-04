@@ -49,7 +49,8 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <link rel="stylesheet" href="temi.css?v=1">
     <link rel="stylesheet" href="style.css?v=2.4">
     <link rel="stylesheet" href="archivio.css?v=2.1">
-    <link rel="stylesheet" href="contatti.css?v=4">
+    <link rel="stylesheet" href="contatti.css?v=5">
+    <link rel="stylesheet" href="attesa.css?v=1">
     <link rel="stylesheet" href="filtri.css?v=1">
     <link rel="stylesheet" href="firme.css?v=1">
     <link rel="stylesheet" href="selezione.css?v=3">
@@ -493,7 +494,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                 <button class="btn-minimize-compose btn-ingrandisci-compose" id="btnIngrandisciCompose" onclick="event.stopPropagation(); toggleIngrandisciCompose()" title="Ingrandisci">
                     <i class="fas fa-expand"></i>
                 </button>
-                <button class="btn-minimize-compose" id="btnMinimizeCompose" onclick="event.stopPropagation(); toggleMinimizeCompose()" title="Riduci">
+                <button class="btn-minimize-compose" id="btnMinimizeCompose" onclick="event.stopPropagation(); EmailInAttesa.riduci()" title="Metti in attesa (in basso) e scrivi un'altra email">
                     <i class="fas fa-minus"></i>
                 </button>
                 <button class="btn-close-compose" onclick="event.stopPropagation(); closeComposeModal()" title="Chiudi">
@@ -1039,10 +1040,11 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <script src="archivio.js?v=2.4"></script>
     <script src="vendor/dompurify/purify.min.js?v=3.2.4"></script>
     <script src="corpo-email.js?v=1"></script>
-    <script src="contatti.js?v=5"></script>
+    <script src="contatti.js?v=6"></script>
     <script src="selezione.js?v=3"></script>
     <script src="ricerca.js?v=2"></script>
-    <script src="bozze.js?v=2"></script>
+    <script src="bozze.js?v=3"></script>
+    <script src="attesa.js?v=2"></script>
     <script src="cartelle.js?v=1"></script>
     <script src="filtri.js?v=1"></script>
     <script src="firme.js?v=1"></script>
@@ -2086,6 +2088,8 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
          * ✅ Logging esplicito per debug immediato
          */
         function forwardEmail() {
+            // Finestra occupata: l'email che c'è va in attesa prima della pulizia (attesa.js)
+            if (typeof EmailInAttesa !== 'undefined' && !EmailInAttesa.liberaFinestra()) return;
             // ✅ PULISCI ALLEGATI PRIMA DI APRIRE IL COMPOSER
             clearAttachments();
             
@@ -3034,6 +3038,8 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
         }
 
         function openComposeModal(mode = 'new', emailData = null) {
+            // Finestra occupata: l'email che c'è va in attesa (attesa.js); già 5 in attesa = non si apre
+            if (typeof EmailInAttesa !== 'undefined' && !EmailInAttesa.liberaFinestra()) return;
             // Resetta array allegati all'apertura
             selectedFiles = [];
             forwardedAttachmentsList = [];
@@ -3794,6 +3800,8 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                 return;
             }
             chiudiCartelle();
+            // Finestra occupata: l'email che c'è va in attesa prima della pulizia (attesa.js)
+            if (typeof EmailInAttesa !== 'undefined' && !EmailInAttesa.liberaFinestra()) return;
 
             // ✅ PULIZIA COMPLETA PRIMA DELL'APERTURA
             
@@ -3951,6 +3959,8 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
         }
 
         function replyEmail(replyAll = false) {
+            // Finestra occupata: l'email che c'è va in attesa prima della pulizia (attesa.js)
+            if (typeof EmailInAttesa !== 'undefined' && !EmailInAttesa.liberaFinestra()) return;
             // ✅ RESETTA CAMPO forward_original_email PRIMA di aprire il modal
             const forwardField = document.getElementById('forwardOriginalEmail');
             if (forwardField) forwardField.value = '';
@@ -4000,6 +4010,15 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
          * @param {boolean} replyAll - Se true, precompila anche Cc con gli indirizzi Cc originali
          */
         function openReplyComposer(emailData, replyAll = false) {
+            // Finestra occupata: l'email che c'è va in attesa (attesa.js); già 5 in attesa = non si apre
+            if (typeof EmailInAttesa !== 'undefined' && !EmailInAttesa.liberaFinestra()) return;
+            // La risposta parte da una finestra pulita: prima restavano Ccn, allegati inoltrati e bozza
+            // dell'email precedente
+            clearAttachments();
+            const titoloRisposta = document.getElementById('composeModalTitle');
+            if (titoloRisposta) titoloRisposta.innerHTML = '<i class="fas fa-reply"></i> Rispondi';
+            const avvisoRisposta = document.getElementById('forwardWarning');
+            if (avvisoRisposta) avvisoRisposta.style.display = 'none';
             // Determina il destinatario in base alla cartella
             let replyTo = '';
             let originalSubject = emailData.subject || '';
@@ -4179,6 +4198,8 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
 
             // Firma della casella per le risposte, sopra il messaggio citato
             if (typeof FirmeEmail !== 'undefined') FirmeEmail.preparaCompositore('risposta');
+            // Bozze: nuova email (niente bozza precedente), la citazione non conta come modifica; colore casella
+            if (typeof BozzeEmail !== 'undefined') BozzeEmail.inizia();
             
         }
 
