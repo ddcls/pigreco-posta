@@ -86,7 +86,7 @@ function initEmailEditor() {
         </div>
         
         <!-- Editor contenteditable -->
-        <div id="emailEditor" class="email-editor" contenteditable="true" placeholder="Scrivi il tuo messaggio qui...">
+        <div id="emailEditor" class="email-editor" contenteditable="true" spellcheck="true" lang="it" placeholder="Scrivi il tuo messaggio qui...">
             <div><br></div>
         </div>
         

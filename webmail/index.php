@@ -1036,7 +1036,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
 </div>
 
     <!-- Editor HTML per email -->
-    <script src="email_editor.js?v=3"></script>
+    <script src="email_editor.js?v=4"></script>
     <script src="archivio.js?v=2.4"></script>
     <script src="vendor/dompurify/purify.min.js?v=3.2.4"></script>
     <script src="corpo-email.js?v=1"></script>
