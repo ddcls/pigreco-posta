@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.15 · dicembre 2026
+Versione 1.15.1 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -386,6 +386,9 @@ destra scrive una nuova email.
    indirizzi si separano con la virgola.
 4. Scrivi il testo. Con **Formato** scegli **HTML** (grassetto, elenchi, link, immagini) oppure
    **Testo** semplice: parte solo il testo, a capo compresi, senza grassetto, colori e immagini.
+   Le parole scritte male sono sottolineate in rosso: un clic destro propone la correzione. Usa
+   il dizionario del browser: in Chrome l'italiano dev'essere acceso in **Impostazioni › Lingue ›
+   Controllo ortografico**.
 5. **Allega file** aggiunge allegati; la **×** accanto a un allegato lo toglie. Inoltrando, gli
    allegati dell'email originale sono già inclusi.
 6. Premi **Invia**. Una copia viene salvata nella cartella **Inviata**.
