@@ -47,7 +47,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="temi.css?v=1">
-    <link rel="stylesheet" href="style.css?v=2.4">
+    <link rel="stylesheet" href="style.css?v=2.5">
     <link rel="stylesheet" href="archivio.css?v=2.1">
     <link rel="stylesheet" href="contatti.css?v=5">
     <link rel="stylesheet" href="attesa.css?v=1">
@@ -505,6 +505,25 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
         
         <div class="compose-modal-body">
             <form id="composeForm" enctype="multipart/form-data">
+                <!-- Pulsanti in testa, sempre visibili anche scorrendo un'email lunga (sticky, style.css) -->
+                <div class="compose-modal-actions compose-barra">
+                    <button type="button" class="btnsend" onclick="sendEmail()">
+                        <i class="fas fa-paper-plane"></i> Invia
+                    </button>
+                    <button type="button" class="btn-salva-bozza" onclick="BozzeEmail.salva()" title="Salva nella cartella Bozze">
+                        <i class="fas fa-save"></i> <span class="compose-barra-testo">Salva bozza</span>
+                    </button>
+                    <!-- Il campo file vero resta nel modulo (lo legge sendEmail): si usa l'etichetta come pulsante -->
+                    <label for="composeAttachments" class="compose-allega" title="Allega file">
+                        <i class="fas fa-paperclip"></i> <span class="compose-barra-testo">Allega file</span>
+                    </label>
+                    <input type="file" id="composeAttachments" name="attachments[]" multiple>
+                    <span id="statoBozza" class="stato-bozza" aria-live="polite"></span>
+                    <button type="button" class="btn-cancel" onclick="closeComposeModal()" title="Annulla">
+                        <i class="fas fa-times"></i> <span class="compose-barra-testo">Annulla</span>
+                    </button>
+                </div>
+
                 <!-- Intestazione: una riga per campo, come nei client di posta -->
                 <div class="compose-campi">
                     <div class="form-row compose-campo">
@@ -528,6 +547,20 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                         <input type="text" id="composeSubject" name="subject" required placeholder="Oggetto del messaggio">
                     </div>
                 </div>
+
+                <!-- Allegati subito sotto l'oggetto, prima del testo; nascosti finche' non ce ne sono -->
+                <div class="compose-allegati">
+                    <div id="attachmentPreview" class="attachment-preview"></div>
+                </div>
+
+                <!-- ============ WARNING PER INOLTRO ============ -->
+                <div id="forwardWarning" class="forward-warning" style="display:none;">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Nota:</strong> Gli allegati dell'email originale saranno inoltrati automaticamente.
+                    Compila solo il destinatario e invia.
+                </div>
+                <!-- ============================================== -->
+                
 
                 <!-- Formato: l'ordine Testo/HTML è usato da toggleFormat (first/last-child) -->
                 <div class="compose-formato">
@@ -559,14 +592,6 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                     </div>
                 </div>
                 
-                <div class="form-row attachments-section compose-allegati">
-                    <label for="composeAttachments" class="compose-allega">
-                        <i class="fas fa-paperclip"></i> Allega file
-                    </label>
-                    <input type="file" id="composeAttachments" name="attachments[]" multiple>
-                    <div id="attachmentPreview" class="attachment-preview"></div>
-                </div>
-                
                 <!-- ============ CAMPI NASCOSTI CRITICI ============ -->
                 <input type="hidden" id="composeFromEmail" name="from_email">
                 <input type="hidden" id="composeFromName" name="from_name">
@@ -579,26 +604,6 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                 <input type="hidden" id="forwardOriginalEmail" name="forward_original_email" value="">
                 <!-- ================================================= -->
                 
-                <!-- ============ WARNING PER INOLTRO ============ -->
-                <div id="forwardWarning" class="forward-warning" style="display:none;">
-                    <i class="fas fa-info-circle"></i>
-                    <strong>Nota:</strong> Gli allegati dell'email originale saranno inoltrati automaticamente.
-                    Compila solo il destinatario e invia.
-                </div>
-                <!-- ============================================== -->
-                
-                <div class="compose-modal-actions">
-                    <button type="button" class="btnsend" onclick="sendEmail()">
-                        <i class="fas fa-paper-plane"></i> Invia
-                    </button>
-                    <button type="button" class="btn-salva-bozza" onclick="BozzeEmail.salva()" title="Salva nella cartella Bozze">
-                        <i class="fas fa-save"></i> Salva bozza
-                    </button>
-                    <span id="statoBozza" class="stato-bozza" aria-live="polite"></span>
-                    <button type="button" class="btn-cancel" onclick="closeComposeModal()">
-                        Annulla
-                    </button>
-                </div>
             </form>
         </div>
     </div>

@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.15.1 · dicembre 2026
+Versione 1.15.2 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -381,7 +381,9 @@ destra scrive una nuova email.
 
 1. Premi **✏ Nuova email** (oppure **Rispondi**, **Rispondi a tutti**, **Inoltra** su un'email
    aperta). Serve aver scelto prima la casella nel menu **Account**.
-2. La riga **Da** mostra la casella da cui parte l'email.
+2. In testa alla finestra c'è la barra con **Invia**, **Salva bozza**, **Allega file** e
+   **✕ Annulla**: resta sempre visibile, anche scorrendo un testo lungo. Sul telefono ci sono
+   solo le icone. La riga **Da** mostra la casella da cui parte l'email.
 3. Compila **A**, se serve **Cc** (copia) e **Ccn** (copia nascosta) e **Oggetto**. Più
    indirizzi si separano con la virgola.
 4. Scrivi il testo. Con **Formato** scegli **HTML** (grassetto, elenchi, link, immagini) oppure
@@ -389,8 +391,9 @@ destra scrive una nuova email.
    Le parole scritte male sono sottolineate in rosso: un clic destro propone la correzione. Usa
    il dizionario del browser: in Chrome l'italiano dev'essere acceso in **Impostazioni › Lingue ›
    Controllo ortografico**.
-5. **Allega file** aggiunge allegati; la **×** accanto a un allegato lo toglie. Inoltrando, gli
-   allegati dell'email originale sono già inclusi.
+5. **Allega file** aggiunge allegati: compaiono sotto l'**Oggetto**, prima del testo; la **×**
+   accanto a un allegato lo toglie. Inoltrando, gli allegati dell'email originale sono già
+   inclusi.
 6. Premi **Invia**. Una copia viene salvata nella cartella **Inviata**.
 
 **Più email insieme (email in attesa)**

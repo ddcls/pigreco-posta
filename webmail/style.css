@@ -1042,24 +1042,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accento); }
 }
 #composeBody { width: 100%; min-height: 220px; }
 
-.compose-allegati {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 10px 18px;
-    position: relative;
-}
+/* Allegati sotto l'oggetto, prima del testo (come MailCraft): il riquadro c'e' solo se ce ne sono */
+.compose-allegati { padding: 8px 18px 0; }
+.compose-allegati:not(:has(.attachment-item)) { display: none; }
 /* Il campo file vero resta nel modulo (lo legge sendEmail): si usa l'etichetta come pulsante */
-.compose-allegati input[type="file"] {
+#composeAttachments {
     position: absolute;
     width: 1px;
     height: 1px;
     opacity: 0;
     pointer-events: none;
 }
-.form-row > label.compose-allega {
+label.compose-allega {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1113,7 +1107,21 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accento); }
     border-radius: var(--raggio);
     font-size: 13px;
 }
-.compose-modal-scrivi .compose-modal-actions { margin-top: auto; }
+/* Barra Invia / Salva bozza / Allega file / Annulla in testa, ferma mentre si scorre il testo */
+.compose-modal-scrivi .compose-barra {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    flex-wrap: wrap;
+    border-top: 0;
+    border-bottom: 1px solid var(--bordo);
+}
+.compose-barra .btn-cancel { margin-left: auto; }
+/* Sul telefono le scritte spariscono e restano le icone (il titolo dice cosa fanno): la barra sta su una riga */
+@media (max-width: 600px) {
+    .compose-barra { flex-wrap: nowrap; }
+    .compose-barra .compose-barra-testo { display: none; }
+}
 
 /* ==================== IMPOSTAZIONI (amministratore) ==================== */
 .settings-modal { height: min(760px, 100%); }
