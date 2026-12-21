@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.16 · dicembre 2026
+Versione 1.17 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -368,7 +368,43 @@ alto (o un clic su una cartella) torna all'elenco normale.
 Premi **🔔**: si apre l'elenco delle email non lette di tutte le caselle che puoi vedere. **Apri**
 la mostra, **Cancella** la sposta nel Cestino.
 
-### 5.7 Sul telefono
+### 5.7 Avvisi quando arriva una nuova email
+
+La webmail controlla le email non lette ogni mezzo minuto. Dal menu utente → **Notifiche**
+scegli come vuoi essere avvisato:
+
+- **Numero delle non lette nel titolo della scheda**: la scheda diventa "(3) 📧 PiGreco Posta"
+  e la sua icona mostra il numero in un pallino rosso. Così lo vedi anche quando stai lavorando
+  in un'altra scheda. È acceso già all'inizio.
+- **Avviso sul desktop con mittente e oggetto**: il riquadro che compare nell'angolo dello
+  schermo. Spuntando la casella il browser chiede il permesso: rispondi **Consenti**. Fai clic
+  sull'avviso e la webmail torna davanti con l'email aperta. Se arrivano più di tre email
+  insieme ricevi un solo avviso con il numero. Se stai già guardando la webmail, al posto
+  dell'avviso compare un messaggio in alto a destra.
+- **Suono**: un breve "din-don".
+
+**Prova** fa vedere e sentire subito l'avviso, **Salva** lo tiene. Le scelte valgono per il
+browser di quel computer: ogni persona le sceglie sul suo. Le email che ci sono già quando apri
+la webmail non vengono annunciate. Con la webmail aperta in più schede l'avviso arriva una
+volta sola.
+
+Cose da sapere:
+
+- La webmail deve restare **aperta**, anche in una scheda dietro alle altre o ridotta a icona.
+  A browser chiuso non arriva niente. Se la scheda resta a lungo dietro alle altre, il browser
+  la fa controllare più di rado e l'avviso può arrivare con un minuto di ritardo.
+- Gli avvisi sul desktop il browser li permette solo se la webmail si apre con un indirizzo
+  **https://**, oppure sul server stesso (`localhost`). Da un altro PC con un indirizzo
+  come `http://192.168.1.66:8081` la casella resta grigia e la finestra spiega perché; il
+  numero nella scheda e il suono funzionano lo stesso. La soluzione è attivare https sul
+  server. Finché non c'è, in Chrome si può fare un'eccezione su ogni PC: apri
+  `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, scrivi l'indirizzo del server
+  (per esempio `http://192.168.1.66:8081`), scegli **Enabled** e riavvia Chrome.
+- Se una volta hai risposto **Blocca**, riattivali dal simbolo a sinistra dell'indirizzo →
+  Notifiche → **Consenti**, poi ricarica la pagina.
+- Sul telefono e sul tablet gli avvisi sul desktop non ci sono; il numero nella scheda sì.
+
+### 5.8 Sul telefono
 
 Sul telefono si vede una parte alla volta: l'elenco, poi l'email aperta (con **←** torni
 all'elenco). Le cartelle e la casella si scelgono con **☰** in alto a sinistra, oppure toccando

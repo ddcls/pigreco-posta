@@ -1,0 +1,36 @@
+/*
+ * PiGreco Posta
+ * Copyright (C) 2026 Criscione Enzo
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Questo programma è software libero: puoi ridistribuirlo e/o modificarlo
+ * secondo i termini della GNU Affero General Public License come pubblicata
+ * dalla Free Software Foundation, versione 3 della licenza o (a tua scelta)
+ * qualsiasi versione successiva.
+ *
+ * Questo programma è distribuito nella speranza che sia utile, ma SENZA
+ * ALCUNA GARANZIA; senza neppure la garanzia implicita di COMMERCIABILITÀ
+ * o di IDONEITÀ PER UN PARTICOLARE SCOPO. Vedi la GNU Affero General
+ * Public License per i dettagli.
+ *
+ * Dovresti aver ricevuto una copia della GNU Affero General Public License
+ * insieme a questo programma (file LICENSE). In caso contrario, vedi
+ * <https://www.gnu.org/licenses/>.
+ */
+
+
+/* Finestra Notifiche (notifiche.js); il resto viene da .aspetto-modal in style.css */
+.notifiche-modal { max-width: 520px; }
+.notifiche-stato {
+    margin: -4px 0 12px 26px;
+    font-size: 13px;
+    color: var(--testo-secondario, #6b7280);
+    line-height: 1.4;
+}
+.notifiche-stato.notifiche-stato-avviso {
+    padding: 8px 10px;
+    border-left: 3px solid var(--pericolo, #c0392b);
+    background: var(--avviso-chiaro, #fff8e1);
+    color: inherit;
+}
+.aspetto-check:has(input:disabled) { opacity: .6; }
