@@ -68,6 +68,8 @@ services:
       - "${WEBMAIL_ASCOLTO:-0.0.0.0}:${WEBMAIL_PORT:-8080}:80"
     volumes:
       - ./webmail:/var/www/webmail:ro
+      # Il manuale in PDF (voce "Manuale" del menu utente, webmail/manuale.php)
+      - ./manuale:/var/www/manuale:ro
     environment:
       - TZ=${TZ:-Europe/Rome}
       - APP_TIMEZONE=${TZ:-Europe/Rome}

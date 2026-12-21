@@ -42,6 +42,8 @@ La versione è in due punti da cambiare insieme: `webmail/lib/info.php` (`PIGREC
 
 `manuale/manuale.md` è il testo; `manuale/manuale.pdf` si rigenera dopo ogni modifica con `manuale/genera_pdf.py` (pandoc + Playwright/Chromium; sul PC di sviluppo `~/venv-manuale/bin/python manuale/genera_pdf.py`) e va nello stesso commit. La versione in copertina e a piè di pagina viene dalla riga `Versione …` in testa al manuale.
 
+Nella webmail il PDF si apre dal menu utente › **Manuale** (dalla 1.16, ogni utente): `webmail/manuale.php` (dopo `check_auth.php`, `inline`, `?scarica=1` per scaricarlo) legge `manuale/manuale.pdf` accanto a `webmail/`, che `docker-compose.yml` monta in sola lettura in `/var/www/manuale` (non è servita direttamente da Apache). `lib/manuale.php` `percorsoManuale()`: senza il file la voce non compare.
+
 ## Note tecniche su webmail e copia locale
 
 Riprese il 20/10/2026 dal CLAUDE.md di PiGreco Archivio, quando webmail e posta sono uscite da quel repository. In inglese come l'originale; "Webmail Digitale" e "Posta Digitale" sono i vecchi nomi di webmail e copia locale, e i percorsi docker citati sono quelli che avevano dentro l'Archivio.

@@ -22,6 +22,7 @@
 require_once 'check_auth.php';
 require_once __DIR__ . '/lib/tema.php';
 require_once __DIR__ . '/lib/info.php';
+require_once __DIR__ . '/lib/manuale.php';
 // Colore dell'interfaccia scelto dall'utente (o quello predefinito): impostato
 // già qui sull'elemento <html>, così la pagina non "lampeggia" col colore base
 $temaPagina = temaUtente((int)($_SESSION['user_id'] ?? 0));
@@ -47,7 +48,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="temi.css?v=1">
-    <link rel="stylesheet" href="style.css?v=2.5">
+    <link rel="stylesheet" href="style.css?v=2.6">
     <link rel="stylesheet" href="archivio.css?v=2.1">
     <link rel="stylesheet" href="contatti.css?v=5">
     <link rel="stylesheet" href="attesa.css?v=1">
@@ -167,6 +168,11 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                     <div class="settings-item" onclick="FirmeEmail.apri()">
                         <i class="fas fa-signature"></i> Firme
                     </div>
+                    <?php if (percorsoManuale() !== null): ?>
+                    <a class="settings-item" href="manuale.php" target="_blank" rel="noopener" onclick="document.getElementById('settingsMenu').classList.remove('show');">
+                        <i class="fas fa-book"></i> Manuale
+                    </a>
+                    <?php endif; ?>
                     <div class="settings-item" onclick="document.getElementById('settingsMenu').classList.remove('show'); document.getElementById('informazioniModal').style.display = 'flex';">
                         <i class="fas fa-info-circle"></i> Informazioni
                     </div>
