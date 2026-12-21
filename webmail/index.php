@@ -58,6 +58,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <link rel="stylesheet" href="cartelle.css?v=1">
     <link rel="stylesheet" href="ricerca.css?v=1">
     <link rel="stylesheet" href="telefono.css?v=1">
+    <link rel="stylesheet" href="notifiche.css?v=1">
     <link rel="stylesheet" href="xml-allegati.css?v=2">
     <link rel="stylesheet" href="doppie.css?v=1">
     <link rel="stylesheet" href="fontawesome/css/all.min.css">
@@ -158,6 +159,9 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                     <?php endif; ?>
                     <div class="settings-item" onclick="apriAspetto()">
                         <i class="fas fa-palette"></i> Aspetto
+                    </div>
+                    <div class="settings-item" onclick="NotificheEmail.apriFinestra()">
+                        <i class="fas fa-bell"></i> Notifiche
                     </div>
                     <div class="settings-item" onclick="showContatti()">
                         <i class="fas fa-address-book"></i> Contatti
@@ -975,6 +979,44 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     </div>
 </div>
 
+<!-- ==================== FINESTRA NOTIFICHE (tutti gli utenti, notifiche.js) ==================== -->
+<div id="notificheModal" class="compose-modal-overlay" style="display:none;" onclick="if (event.target === this) NotificheEmail.chiudiFinestra()">
+    <div class="compose-modal aspetto-modal notifiche-modal" role="dialog" aria-labelledby="notificheTitoloFinestra">
+        <div class="compose-modal-header">
+            <h3 id="notificheTitoloFinestra"><i class="fas fa-bell"></i> Notifiche</h3>
+            <button class="btn-close-compose" onclick="NotificheEmail.chiudiFinestra()" title="Chiudi">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="aspetto-corpo">
+            <h4>Quando arriva una nuova email</h4>
+            <p class="settings-panel-hint">Valgono per questo browser su questo computer. La webmail controlla la posta ogni mezzo minuto (un minuto circa se è in un'altra scheda) e deve restare aperta, anche ridotta a icona.</p>
+            <label class="aspetto-check">
+                <input type="checkbox" id="notificheTitolo">
+                Numero delle non lette nel titolo della scheda
+            </label>
+            <label class="aspetto-check">
+                <input type="checkbox" id="notificheSistema" onchange="NotificheEmail.sceltaSistema(this)">
+                Avviso sul desktop con mittente e oggetto
+            </label>
+            <p id="notificheStato" class="notifiche-stato"></p>
+            <label class="aspetto-check">
+                <input type="checkbox" id="notificheSuono">
+                Suono
+            </label>
+        </div>
+        <div class="compose-modal-actions">
+            <button type="button" class="btnsend" onclick="NotificheEmail.salvaFinestra()">
+                <i class="fas fa-check"></i> Salva
+            </button>
+            <button type="button" class="btn-cancel" onclick="NotificheEmail.prova()">
+                <i class="fas fa-bell"></i> Prova
+            </button>
+            <button type="button" class="btn-cancel" onclick="NotificheEmail.chiudiFinestra()">Annulla</button>
+        </div>
+    </div>
+</div>
+
 <!-- ==================== FINESTRA INFORMAZIONI (lib/info.php) ==================== -->
 <div id="informazioniModal" class="compose-modal-overlay" style="display:none;" onclick="if (event.target === this) this.style.display = 'none'">
     <div class="compose-modal informazioni-modal" role="dialog" aria-labelledby="informazioniTitolo">
@@ -1060,6 +1102,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <script src="filtri.js?v=1"></script>
     <script src="firme.js?v=1"></script>
     <script src="tema.js?v=1"></script>
+    <script src="notifiche.js?v=1"></script>
     <script src="telefono.js?v=1"></script>
     <script src="xml-allegati.js?v=2"></script>
     <?php if (isAdmin()): ?><script src="doppie.js?v=1"></script><?php endif; ?>
@@ -5427,7 +5470,13 @@ function toggleSettingsDropdown(event) {
 
         // 5. Minimizza il modale delle nuove email non appena il caricamento è concluso,
         //    per mostrare subito l'email aperta.
-        showEmailDetails(file, fakeElement).then(() => toggleNewEmailsModal());
+        //    Aperta da un avviso (notifiche.js) la finestra può essere chiusa: resta chiusa.
+        showEmailDetails(file, fakeElement).then(() => {
+            const modale = document.getElementById('newEmailsModal');
+            if (modale && modale.style.display !== 'none' && !modale.classList.contains('minimized')) {
+                toggleNewEmailsModal();
+            }
+        });
     }
 
     /**
@@ -5477,6 +5526,8 @@ function toggleSettingsDropdown(event) {
             .then(data => {
                 const count = data.total || 0;
                 updateNewEmailsBadgeCount(count);
+                // Avvisi di nuova email (notifiche.js)
+                if (window.NotificheEmail) NotificheEmail.controlla(data);
             })
             .catch(() => {});
     }
@@ -5511,6 +5562,9 @@ function toggleSettingsDropdown(event) {
         
         // Aggiorna anche badge nel modale minimizzato se visibile
         updateMinimizedBadge(count);
+
+        // Numero nel titolo e sull'icona della scheda (notifiche.js)
+        if (window.NotificheEmail) NotificheEmail.conteggio(count);
     }
     // ===================================================================
     // ==================== FUNZIONE DI PULIZIA ALLEGATI ====================
