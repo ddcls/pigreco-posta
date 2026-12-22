@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.17 · dicembre 2026
+Versione 1.17.1 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -670,7 +670,9 @@ docker compose exec -u 5000 posta-sincronizza genera-config pulizia-prova [indir
 > delle email più vecchie: i **backup** (capitolo 12) sono indispensabili. Telefoni e programmi
 > collegati **direttamente al gestore**, e il sito web del gestore, mostrano solo le email degli
 > ultimi giorni: per vedere tutta la posta usa la webmail o collega il telefono alla copia sul
-> server. Su Gmail cancellare da una cartella toglie solo l'etichetta: lo spazio non si libera.
+> server. Su **Gmail** le email vecchie vengono eliminate in modo definitivo, anche da "Tutti i
+> messaggi" e senza restare nel Cestino (dalla versione 1.17.1; prima sparivano solo dalle cartelle
+> e lo spazio non si liberava).
 
 ---
 
