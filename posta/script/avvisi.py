@@ -155,6 +155,22 @@ def avvisi(per_email=False):
         elenco.append({'tipo': 'vecchia', 'testo': 'Non è ancora stata fatta nessuna copia di backup della posta: '
                                                    'collega un disco di backup.'})
 
+    # Il disco interno è sempre collegato: le sue copie non devono nascondere
+    # che quelle fuori dal server mancano o sono vecchie
+    esterni = [x for x in dischi if not x.get('interno')]
+    if not esterni:
+        if not per_email:
+            elenco.append({'tipo': 'solo_interno', 'testo': 'Le copie di backup della posta vanno solo sul disco interno: non proteggono '
+                                                            'da furto, incendio o guasto del server. Prepara anche un disco USB.'})
+    elif len(esterni) < len(dischi) and not any(a['tipo'] == 'vecchia' for a in elenco):
+        fatte = [d['ultima_copia'] for d in esterni if d.get('ultima_copia')]
+        data = max(fatte) if fatte else min(d.get('registrato_il') or adesso for d in esterni)
+        if data < limite:
+            elenco.append({'tipo': 'usb_vecchia', 'testo': (
+                f"L'ultima copia di backup della posta su un disco USB è del {time.strftime('%d/%m/%Y', time.localtime(data))}"
+                if fatte else 'Sui dischi USB non è ancora stata fatta nessuna copia di backup della posta')
+                + ' (le più recenti sono solo sul disco interno): collega un disco USB di backup.'})
+
     ultima = next((x for x in storia if x['tipo'] == 'copia' and x['stato'] in ('riuscito', 'fallito')), None)
     if ultima and ultima['stato'] == 'fallito':
         disco = f" sul disco {ultima['disco']}" if ultima.get('disco') else ''
@@ -170,7 +186,6 @@ def avvisi(per_email=False):
             elenco.append({'tipo': 'verifica', 'testo': f"La verifica del disco di backup {d['nome']} ha trovato errori: "
                            f"sostituiscilo. ({d.get('verifica_messaggio', '')})"})
         # Un disco interno resta sempre collegato: lo scambio riguarda solo quelli USB
-        esterni = [x for x in dischi if not x.get('interno')]
         if (len(esterni) > 1 and not d.get('interno') and imp['rotazione_giorni'] > 0 and d.get('collegato_dal')
                 and d['collegato_dal'] < adesso - imp['rotazione_giorni'] * 86400):
             giorni = int((adesso - d['collegato_dal']) // 86400)
@@ -181,6 +196,7 @@ def avvisi(per_email=False):
 
 OGGETTI = {
     'vecchia': 'le copie di backup della posta sono vecchie',
+    'usb_vecchia': 'le copie della posta sui dischi USB sono vecchie',
     'fallita': 'una copia di backup della posta non è riuscita',
     'pieno': 'un disco di backup è quasi pieno',
     'verifica': 'un disco di backup ha errori',

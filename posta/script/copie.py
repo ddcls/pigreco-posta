@@ -211,11 +211,11 @@ def occupato():
     return bool(stato().get('lavoro')) or bool(richieste_in_attesa())
 
 
-def richiedi(tipo, origine='manuale', **parametri):
-    """Mette una richiesta per il servizio; restituisce il suo id."""
+def richiedi(tipo, origine='manuale', in_coda=False, **parametri):
+    """Mette una richiesta per il servizio (in_coda: anche dopo un'altra); restituisce il suo id."""
     if not os.path.isdir(RICHIESTE):
         raise ValueError('Il servizio delle copie non è ancora partito: aspetta un minuto e riprova')
-    if occupato():
+    if not in_coda and occupato():
         raise ValueError("C'è già un lavoro in corso: aspetta che finisca")
     ident = f'{int(time.time() * 1000)}-{secrets.token_hex(3)}'
     scrivi(os.path.join(RICHIESTE, f'{ident}.json'),

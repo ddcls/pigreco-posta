@@ -49,7 +49,7 @@ import postaconf as pc  # noqa: E402
 
 # Versione e codice sorgente (la stessa versione è in webmail/lib/info.php):
 # la AGPL chiede di mostrare copyright, licenza e dove trovare il sorgente
-VERSIONE = '1.17.3'
+VERSIONE = '1.17.4'
 SORGENTE = 'https://github.com/ddcls/pigreco-posta'
 
 PORTA = int(os.environ.get('POSTA_GESTIONE_PORTA_INTERNA', '8080'))
@@ -869,7 +869,7 @@ Il disco si può staccare in qualunque momento, tranne durante una copia.</p>
 <span class="tenue">{e(perche)}</span> <a class="tenue" href="/copie">⟳ Aggiorna</a></div></div>
 <div class="pannello"><h2>Dischi di backup</h2>
 {f'<div class="dischi">{schede}</div>' if schede else '<p class="tenue">Nessun disco di backup. Collega un disco USB: compare qui sotto.</p>'}</div>
-<div class="pannello"><h2>Dischi USB collegati</h2>
+<div class="pannello"><h2>Dischi collegati</h2>
 {f'<div class="dischi">{altri}</div>' if altri else '<p class="tenue">Nessun altro disco USB collegato.</p>'}</div>
 <div class="pannello"><h2>Ultimi lavori</h2><div class="scorre"><table>
 <tr><th>Quando</th><th>Lavoro</th><th>Disco</th><th>Esito</th><th>Dettagli</th><th>Da</th></tr>{righe}</table></div></div>

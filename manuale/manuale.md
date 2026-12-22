@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.17.3 · dicembre 2026
+Versione 1.17.4 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -120,6 +120,7 @@ Le impostazioni sono nel file `.env`, nella cartella di PiGreco Posta:
 | `POSTA_INTERVALLO` | 300 | Secondi tra una copia e la successiva |
 | `BACKUP_PASSWORD` | (casuale) | Password che cifra le copie di backup sui dischi USB (capitolo 12): la crea `installa.sh`, è sul foglio di ripristino |
 | `BACKUP_DISCHI_INTERNI` | 0 | `1` = copie anche su un disco interno del server preparato a mano (paragrafo 12.2) |
+| `BACKUP_NVME` | | `259` se quel disco interno è NVMe (paragrafo 12.2) |
 
 Se `installa.sh` dice che una porta è già usata (per esempio perché sul server c'è già un altro
 server di posta), cambia il valore in `.env`, ad esempio `POSTA_IMAP_PORT=1143`, e rilancia
@@ -724,7 +725,7 @@ Le copie di backup della posta si fanno da sole su **dischi USB**, dalla pagina 
 
 ### 12.2 Preparare o usare un disco
 
-Collega il disco al server: dopo qualche secondo compare in **Dischi USB collegati**.
+Collega il disco al server: dopo qualche secondo compare in **Dischi collegati**.
 
 - Disco **già preparato** (da PiGreco Posta o da PiGreco Archivio, partizione `PIGRECO-<NOME>`):
   premi **✅ Usa questo disco**. Non si cancella niente: le copie della posta vanno nella loro
@@ -738,10 +739,12 @@ spiega perché. **Non usarlo più** smette di usare un disco, ma le copie già f
 
 **Disco interno** (facoltativo): le copie possono andare anche su un secondo disco **dentro** il
 server. Il tecnico lo prepara una volta a mano, con una partizione ext4 non montata dal sistema
-(`mkfs.ext4 -L PIGRECO-INTERNO /dev/sdXN`), e mette `BACKUP_DISCHI_INTERNI=1` in `.env`, poi
+(`mkfs.ext4 -L PIGRECO-INTERNO /dev/sdXN`), e mette `BACKUP_DISCHI_INTERNI=1` in `.env` (se il
+disco è NVMe, `/dev/nvme…`, anche `BACKUP_NVME=259`), poi
 `docker compose up -d posta-backup`. Il disco compare tra i dischi pronti: **Usa questo disco**.
 Dei dischi interni il programma vede solo le partizioni `PIGRECO-*` e non ne formatta mai
-nessuno. Un disco interno non protegge da furto, incendio o guasto del server: tieni comunque un
+nessuno. Con un disco USB collegato la copia programmata si fa su tutti e due. Un disco interno
+non protegge da furto, incendio o guasto del server: tieni comunque un
 disco USB fuori dall'ufficio.
 
 ### 12.3 Quando si fanno le copie

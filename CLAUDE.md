@@ -106,9 +106,10 @@ and calls `BozzeEmail.inizia()` (before, a reply kept Bcc, forwarded attachments
 
 ## Copie di backup su dischi USB
 
-- **Disco interno** (`BACKUP_DISCHI_INTERNI=1`): `dischi_usb()` lists also SATA disks, reduced to their ext4 partitions
+- **Disco interno** (`BACKUP_DISCHI_INTERNI=1`): `dischi_usb()` lists also SATA and NVMe disks (NVMe needs `BACKUP_NVME=259`, the block major let through by `device_cgroup_rules`), reduced to their ext4 partitions
   already labelled `PIGRECO-*` by hand (`mkfs.ext4 -L PIGRECO-INTERNO`); disks with LVM/RAID/crypt children never.
-  `classifica()` never offers to format an internal disk (`interno`), the rotation warning ignores internal disks.
+  `classifica()` never offers to format an internal disk (`interno`), the rotation warning ignores internal disks. With both an internal and a USB
+  disk connected the scheduled slot queues one copy on each; `usb_vecchia` / `solo_interno` warn when only the internal one is fresh/registered.
 - **Altre cartelle**: every non-empty folder mounted under `/backup-altre/<nome>` in `posta-backup` becomes a third
   snapshot per copy (tags `altre`, `altre-<nome>`, same `esecuzione-<id>`); `elenco_copie()` skips them, so the
   automatic restore ignores them (manual `restic restore --tag altre-<nome>`, written on the restore sheet).
