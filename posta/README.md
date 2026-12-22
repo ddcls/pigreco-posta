@@ -95,8 +95,15 @@ docker compose exec -u 5000 posta-sincronizza genera-config pulizia-prova [indir
 
 Con la pulizia attiva la copia locale diventa l'unica per le email più
 vecchie: **i backup della cartella dei dati sono obbligatori**. Telefoni o programmi
-collegati direttamente al gestore vedranno solo gli ultimi N giorni. Su Gmail
-cancellare da una cartella toglie solo l'etichetta: lo spazio non si libera.
+collegati direttamente al gestore vedranno solo gli ultimi N giorni.
+
+**Gmail** (dalla 1.17.1): le cartelle sono etichette, e cancellare da una
+cartella toglie solo l'etichetta. Le email vecchie con la copia confermata
+vengono quindi spostate nel Cestino di Gmail e subito eliminate da lì, **in
+modo definitivo** e da tutte le cartelle; il resto del Cestino non si tocca.
+Un'email che sta anche in una cartella esclusa resta sul gestore. Il Cestino
+deve essere visibile via IMAP (impostazioni di Gmail › Etichette), altrimenti
+non si cancella niente. Il numero delle cancellate è ricontrollato sul gestore.
 
 ## Cartelle
 

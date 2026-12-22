@@ -666,6 +666,12 @@ def _ls(percorso):
 # elimina anche le email già segnate \Deleted da altri programmi: si procede
 # solo se anche quelle hanno la copia locale confermata, altrimenti la
 # cartella resta com'è.
+# Gmail (X-GM-EXT-1): le cartelle sono etichette e l'EXPUNGE, anche da "Tutti i
+# messaggi", toglie solo l'etichetta. Si elimina davvero solo dal Cestino: le
+# email confermate si spostano lì (MOVE) e si eliminano subito, solo quelle,
+# riconosciute dal loro numero unico X-GM-MSGID.
+# Il numero delle cancellate viene sempre ricontrollato sul gestore: un "OK"
+# non basta (Gmail risponde OK anche quando il messaggio resta).
 
 MESI_IMAP = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
 BLOCCO_UID = 200
@@ -758,6 +764,83 @@ def _cancella(imap, uid, uidplus):
         raise RuntimeError(str(e)) from e
 
 
+def _blocchi(uid):
+    for i in range(0, len(uid), BLOCCO_UID):
+        yield ','.join(str(u) for u in uid[i:i + BLOCCO_UID])
+
+
+def _cerca(imap, *criteri):
+    tipo, dati = imap.uid('SEARCH', None, *criteri)
+    if tipo != 'OK':
+        raise RuntimeError('ricerca rifiutata dal gestore')
+    return _uid_risposta(dati)
+
+
+def _msgid_gmail(imap, uid):
+    """{uid: X-GM-MSGID} delle email date nella cartella aperta (Gmail)."""
+    trovati = {}
+    for insieme in _blocchi(uid):
+        tipo, dati = imap.uid('FETCH', insieme, '(X-GM-MSGID)')
+        if tipo != 'OK':
+            raise RuntimeError('lettura dei numeri dei messaggi rifiutata dal gestore')
+        for voce in dati:
+            testo = voce[0] if isinstance(voce, tuple) else voce or b''
+            u, m = re.search(rb'\bUID (\d+)', testo), re.search(rb'X-GM-MSGID (\d+)', testo)
+            if u and m:
+                trovati[int(u.group(1))] = int(m.group(1))
+    return trovati
+
+
+def _apri(imap, nome, sola_lettura):
+    tipo, _ = imap.select(q(nome), readonly=sola_lettura)
+    if tipo != 'OK':
+        raise RuntimeError(f'cartella "{nome}" non aperta sul gestore')
+
+
+def _protette_gmail(imap, cartelle, escluse):
+    """
+    X-GM-MSGID delle email che stanno in una cartella esclusa: su Gmail
+    eliminare un'email la toglie da tutte le cartelle, quindi non si toccano.
+    "Tutti i messaggi", "Importanti" e "Speciali" sono solo viste: non contano.
+    """
+    protette = set()
+    for c in cartelle:
+        if c['nome'] in escluse and apribile(c) and not {'\\all', '\\important', '\\flagged'} & set(c['flag']):
+            _apri(imap, c['nome'], True)
+            protette.update(_msgid_gmail(imap, _cerca(imap, 'ALL')).values())
+    return protette
+
+
+def _cancella_gmail(imap, cartella, msgid, cestino):
+    """
+    Elimina da Gmail le email {uid: X-GM-MSGID} della cartella aperta in
+    scrittura, passando dal Cestino. @return (numero eliminate davvero, nota)
+    """
+    nota = ''
+    for insieme in _blocchi(sorted(msgid)):
+        try:
+            tipo, _ = imap.uid('MOVE', insieme, q(cestino))
+        except imaplib.IMAP4.abort:
+            raise
+        except imaplib.IMAP4.error:
+            tipo = 'NO'
+        if tipo != 'OK':
+            nota = 'spostamento nel Cestino rifiutato dal gestore'
+            break
+    # Nel Cestino si eliminano solo le email appena spostate, non le altre
+    volute = set(msgid.values())
+    _apri(imap, cestino, False)
+    nel_cestino = [u for u, m in _msgid_gmail(imap, _cerca(imap, 'ALL')).items() if m in volute]
+    if nel_cestino:
+        _cancella(imap, nel_cestino, True)
+    rimaste = volute & set(_msgid_gmail(imap, _cerca(imap, 'ALL')).values())
+    _apri(imap, cartella, True)
+    rimaste |= {msgid[u] for u in _cerca(imap, 'ALL') if u in msgid}
+    if rimaste and not nota:
+        nota = f'{len(rimaste)} ancora sul gestore dopo la cancellazione'
+    return len(volute - rimaste), nota
+
+
 def pulisci_gestore(a, giorni, prova=True):
     """
     Email del gestore arrivate prima di "giorni" giorni fa, cartella per cartella;
@@ -774,11 +857,23 @@ def pulisci_gestore(a, giorni, prova=True):
     try:
         # Le capacità annunciate dopo il login (UIDPLUS spesso solo lì)
         tipo, dati = imap.capability()
-        uidplus = tipo == 'OK' and b'UIDPLUS' in b' '.join(dati).upper().split()
+        capacita = b' '.join(dati).upper().split() if tipo == 'OK' else []
+        uidplus = b'UIDPLUS' in capacita
+        gmail = b'X-GM-EXT-1' in capacita
         cartelle = cartelle_gestore(a, imap)
         piano = piano_cartelle(a, cartelle)
         escluse = {r['gestore'] for r in piano['righe'] if r['nota'] == 'esclusa'}
-        for c in sorted(cartelle, key=lambda c: c['nome'].lower()):
+        protette, cestino, blocco_gmail = set(), None, ''
+        uniche_vecchie, uniche_confermate = set(), set()
+        if gmail:
+            cestino = next((c['nome'] for c in cartelle if apribile(c) and '\\trash' in c['flag']), None)
+            if not cestino:
+                blocco_gmail = 'Cestino di Gmail non visibile via IMAP: non si cancella niente'
+            elif not uidplus or b'MOVE' not in capacita:
+                blocco_gmail = 'il gestore non permette di spostare nel Cestino: non si cancella niente'
+            protette = _protette_gmail(imap, cartelle, escluse)
+        # Su Gmail prima "Tutti i messaggi", che contiene anche le altre cartelle
+        for c in sorted(cartelle, key=lambda c: (not (gmail and '\\all' in c['flag']), c['nome'].lower())):
             if not apribile(c) or c['nome'] in escluse:
                 continue
             locale = cartella_locale(maildir, c, piano['canali'])
@@ -796,6 +891,9 @@ def pulisci_gestore(a, giorni, prova=True):
             riga['vecchie'] = len(vecchie)
             if not vecchie:
                 continue
+            # Su Gmail la stessa email sta in più cartelle: nei totali conta una volta
+            msgid = _msgid_gmail(imap, vecchie) if gmail else {}
+            uniche_vecchie.update(msgid.values())
             validita, coppie = stato_mbsync(locale)
             if validita is None:
                 riga['nota'] = 'copia locale non trovata: non si cancella niente'
@@ -808,7 +906,29 @@ def pulisci_gestore(a, giorni, prova=True):
             riga['confermate'] = len(confermate)
             if len(confermate) < len(vecchie):
                 riga['nota'] = f'{len(vecchie) - len(confermate)} senza copia locale: restano sul gestore'
+            if gmail:
+                libere = [u for u in confermate if u in msgid and msgid[u] not in protette]
+                if len(libere) < len(confermate):
+                    aggiungi_nota(riga, f'{len(confermate) - len(libere)} anche in una cartella esclusa: '
+                                        'restano sul gestore')
+                if blocco_gmail and libere:
+                    aggiungi_nota(riga, blocco_gmail)
+                    libere = []
+                confermate = libere
+                riga['confermate'] = len(confermate)
+                uniche_confermate.update(msgid[u] for u in confermate)
             if not confermate:
+                continue
+            # Cestino e Spam di Gmail si svuotano come le cartelle degli altri gestori
+            if gmail and not {'\\trash', '\\junk'} & set(c['flag']):
+                if not prova:
+                    try:
+                        riga['cancellate'], nota = _cancella_gmail(
+                            imap, c['nome'], {u: msgid[u] for u in confermate}, cestino)
+                        if nota:
+                            aggiungi_nota(riga, nota)
+                    except RuntimeError as e:
+                        aggiungi_nota(riga, str(e))
                 continue
             # Email già segnate \Deleted (da altri programmi): senza UIDPLUS
             # l'EXPUNGE elimina anche loro, quindi devono avere la copia locale
@@ -823,7 +943,10 @@ def pulisci_gestore(a, giorni, prova=True):
                 continue
             try:
                 _cancella(imap, confermate, uidplus)
-                riga['cancellate'] = len(confermate)
+                rimaste = set(_cerca(imap, 'BEFORE', prima_del)) & set(confermate)
+                riga['cancellate'] = len(confermate) - len(rimaste)
+                if rimaste:
+                    aggiungi_nota(riga, f'{len(rimaste)} ancora sul gestore dopo la cancellazione')
                 if not uidplus and gia_segnate:
                     riga['cancellate'] += len(gia_segnate)
                     aggiungi_nota(riga, f'eliminate anche {len(gia_segnate)} email già segnate da cancellare '
@@ -838,8 +961,8 @@ def pulisci_gestore(a, giorni, prova=True):
         except Exception:
             pass
     return {'prima_del': prima_del, 'righe': righe, 'uidplus': uidplus,
-            'vecchie': sum(r['vecchie'] for r in righe),
-            'confermate': sum(r['confermate'] for r in righe),
+            'vecchie': len(uniche_vecchie) if gmail else sum(r['vecchie'] for r in righe),
+            'confermate': len(uniche_confermate) if gmail else sum(r['confermate'] for r in righe),
             'cancellate': sum(r['cancellate'] for r in righe)}
 
 
