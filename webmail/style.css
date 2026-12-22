@@ -1037,6 +1037,12 @@ a.settings-item { color: inherit; text-decoration: none; }
     line-height: 1.6;
     background: var(--bianco);
 }
+/* Testo trascinato, citato o di una bozza con interlinea o posizioni proprie: le righe non si
+   devono sovrapporre (la firma resta com'e', chi riceve ha comunque il testo senza questi stili) */
+.email-editor :not([data-firma], [data-firma] *) {
+    position: static !important;
+    line-height: inherit !important;
+}
 .email-editor:empty::before {
     content: attr(placeholder);
     color: var(--testo-tenue);

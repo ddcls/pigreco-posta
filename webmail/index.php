@@ -48,7 +48,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="temi.css?v=1">
-    <link rel="stylesheet" href="style.css?v=2.6">
+    <link rel="stylesheet" href="style.css?v=2.7">
     <link rel="stylesheet" href="archivio.css?v=2.1">
     <link rel="stylesheet" href="contatti.css?v=5">
     <link rel="stylesheet" href="attesa.css?v=1">
@@ -1089,7 +1089,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
 </div>
 
     <!-- Editor HTML per email -->
-    <script src="email_editor.js?v=4"></script>
+    <script src="email_editor.js?v=5"></script>
     <script src="archivio.js?v=2.4"></script>
     <script src="vendor/dompurify/purify.min.js?v=3.2.4"></script>
     <script src="corpo-email.js?v=1"></script>

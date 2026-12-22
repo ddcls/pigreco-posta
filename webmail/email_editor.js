@@ -101,6 +101,7 @@ function initEmailEditor() {
         emailEditor.addEventListener('input', updateHiddenTextarea);
         emailEditor.addEventListener('keyup', updateHiddenTextarea);
         emailEditor.addEventListener('paste', function(e) {
+            incollaPulito(e);
             setTimeout(updateHiddenTextarea, 10);
         });
         
@@ -218,6 +219,100 @@ function cleanHtmlForEmail(html) {
     html = html.replace(/\n/g, '<br>');
     
     return html.trim();
+}
+
+// ==================== INCOLLA ====================
+const INCOLLA_TAG = ['div', 'p', 'br', 'hr', 'span', 'font', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'del',
+    'sub', 'sup', 'a', 'img', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th'];
+const INCOLLA_ATTR = ['href', 'src', 'alt', 'width', 'height', 'border', 'cellpadding', 'cellspacing',
+    'colspan', 'rowspan', 'align', 'valign', 'start', 'style'];
+const INCOLLA_BLOCCHI = 'div,p,ul,ol,li,blockquote,pre,h1,h2,h3,h4,h5,h6,table,hr';
+
+/**
+ * Incolla da Word, LibreOffice, PDF, pagine web: gli stili del documento
+ * (interlinea fissa, posizioni assolute, margini negativi...) facevano
+ * sovrapporre le righe. Restano testo, grassetto/corsivo/sottolineato/barrato,
+ * elenchi, link, tabelle e immagini: quello che cleanHtmlForEmail spedisce.
+ * Senza HTML negli appunti (o senza DOMPurify) incolla il browser.
+ */
+function incollaPulito(e) {
+    const html = e.clipboardData ? e.clipboardData.getData('text/html') : '';
+    if (!html || typeof DOMPurify === 'undefined') return;
+    const pulito = pulisciIncollato(html);
+    if (!pulito) return;
+    e.preventDefault();
+    document.execCommand('insertHTML', false, pulito);
+}
+
+/** HTML degli appunti senza gli stili del documento di partenza ('' se non resta niente). */
+function pulisciIncollato(html) {
+    const corpo = DOMPurify.sanitize(html, {
+        ALLOWED_TAGS: INCOLLA_TAG, ALLOWED_ATTR: INCOLLA_ATTR, ALLOW_DATA_ATTR: false, RETURN_DOM: true
+    });
+
+    corpo.querySelectorAll('[style]').forEach(el => {
+        if (el.style.display === 'none') el.remove();
+    });
+
+    // Immagini locali del documento (file:///...): chi riceve non le vedrebbe
+    corpo.querySelectorAll('img').forEach(img => {
+        if (!/^(https?:|data:image\/)/i.test(img.getAttribute('src') || '')) img.remove();
+    });
+
+    // Con white-space: pre* gli a capo del testo si vedono: diventano <br>
+    const testi = [];
+    const giro = document.createTreeWalker(corpo, NodeFilter.SHOW_TEXT);
+    while (giro.nextNode()) testi.push(giro.currentNode);
+    testi.forEach(t => {
+        if (!t.data.includes('\n') || !t.data.trim() || t.parentElement.closest('pre')) return;
+        let el = t.parentElement;
+        while (el && !/white-space/.test(el.getAttribute('style') || '')) el = el.parentElement;
+        if (!el || !/white-space(-collapse)?\s*:\s*(pre|break-spaces)/i.test(el.getAttribute('style'))) return;
+        const righe = document.createDocumentFragment();
+        t.data.split(/\r?\n/).forEach((riga, i) => {
+            if (i) righe.appendChild(document.createElement('br'));
+            righe.appendChild(document.createTextNode(riga));
+        });
+        t.replaceWith(righe);
+    });
+
+    // Grassetto, corsivo... scritti come stile diventano tag; poi via ogni stile
+    corpo.querySelectorAll('[style]').forEach(el => {
+        const st = el.style;
+        const peso = st.fontWeight;
+        const riga = `${st.textDecoration} ${st.textDecorationLine}`;
+        const tag = [];
+        if (!el.querySelector(INCOLLA_BLOCCHI)) {
+            if (peso === 'bold' || peso === 'bolder' || parseInt(peso, 10) >= 600) tag.push('b');
+            if (/italic|oblique/.test(st.fontStyle)) tag.push('i');
+            if (/underline/.test(riga) && el.tagName !== 'A') tag.push('u');
+            if (/line-through/.test(riga)) tag.push('s');
+        }
+        if (el.textContent.trim()) {
+            tag.forEach(nome => {
+                const nuovo = document.createElement(nome);
+                nuovo.append(...el.childNodes);
+                el.appendChild(nuovo);
+            });
+        }
+        // Google Documenti avvolge tutto in <b style="font-weight:normal">
+        if (/^(B|STRONG)$/.test(el.tagName) && (peso === 'normal' || parseInt(peso, 10) < 600)) {
+            el.replaceWith(...el.childNodes);
+            return;
+        }
+        el.removeAttribute('style');
+    });
+
+    corpo.querySelectorAll('span, font').forEach(el => el.replaceWith(...el.childNodes));
+    corpo.querySelectorAll('p').forEach(p => {
+        const div = document.createElement('div');
+        if (p.getAttribute('align')) div.setAttribute('align', p.getAttribute('align'));
+        div.append(...p.childNodes);
+        p.replaceWith(div);
+    });
+
+    return corpo.textContent.trim() || corpo.querySelector('img, table, hr') ? corpo.innerHTML.trim() : '';
 }
 
 // ==================== COMANDI EDITOR ====================
