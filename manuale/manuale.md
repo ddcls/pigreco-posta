@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.17.2 · dicembre 2026
+Versione 1.17.3 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -427,6 +427,9 @@ destra scrive una nuova email.
    Le parole scritte male sono sottolineate in rosso: un clic destro propone la correzione. Usa
    il dizionario del browser: in Chrome l'italiano dev'essere acceso in **Impostazioni › Lingue ›
    Controllo ortografico**.
+   Se **incolli da un documento** (Word, PDF, pagine web) restano testo, grassetto, corsivo,
+   sottolineato, barrato, elenchi, link e tabelle; caratteri, colori e interlinea del documento no.
+   Le immagini che stanno dentro un documento Word vanno aggiunte come allegato.
 5. **Allega file** aggiunge allegati: compaiono sotto l'**Oggetto**, prima del testo; la **×**
    accanto a un allegato lo toglie. Inoltrando, gli allegati dell'email originale sono già
    inclusi.
