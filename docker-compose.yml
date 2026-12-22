@@ -185,13 +185,16 @@ services:
     # (PC spento) solo se sono della stessa macchina
     hostname: pigreco-posta-backup
     # mount/mkfs: SYS_ADMIN; AppArmor (Debian, Mint) nega mount ai container
-    # anche con SYS_ADMIN; dischi sd* (major 8: USB e SATA, non NVMe)
+    # anche con SYS_ADMIN; dischi sd* (major 8: USB e SATA)
     cap_add:
       - SYS_ADMIN
     security_opt:
       - apparmor:unconfined
     device_cgroup_rules:
       - "b 8:* rmw"
+      # BACKUP_NVME=259 nel .env: anche gli NVMe interni. Senza vale di nuovo 8:
+      # "rwm" e non "rmw" perché compose rifiuta due righe identiche
+      - "b ${BACKUP_NVME:-8}:* rwm"
     volumes:
       - ${POSTA_DIR:-/srv/posta}:/srv/posta
       # La chiave che cifra le password delle caselle: va nelle copie
@@ -207,7 +210,7 @@ services:
       - DB_ROOT_PASS=${DB_ROOT_PASS:-}
       # Percorsi sul server: i file di MySQL dentro POSTA_DIR non si copiano (c'è il dump)
       - POSTA_DIR_HOST=${POSTA_DIR:-/srv/posta}
-      # 1 = anche i dischi interni (SATA), solo le partizioni ext4 già
+      # 1 = anche i dischi interni (SATA, NVMe), solo le partizioni ext4 già
       # preparate a mano con etichetta PIGRECO-<NOME>: mai formattati da qui
       - BACKUP_DISCHI_INTERNI=${BACKUP_DISCHI_INTERNI:-0}
       - WEBMAIL_DB_DIR_HOST=${WEBMAIL_DB_DIR:-/srv/posta/mysql}

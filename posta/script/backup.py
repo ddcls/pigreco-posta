@@ -48,6 +48,7 @@ giorno, riprovando al massimo 3 volte se l'invio non riesce.
 import datetime
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -180,7 +181,7 @@ def partizione(p):
             'uuid': p.get('uuid') or '', 'dimensione': int(p.get('size') or 0)}
 
 
-# BACKUP_DISCHI_INTERNI=1: si usano anche i dischi interni (SATA), ma solo le loro partizioni ext4 già preparate
+# BACKUP_DISCHI_INTERNI=1: si usano anche i dischi interni (SATA, NVMe), ma solo le loro partizioni ext4 già preparate
 # a mano con l'etichetta PIGRECO-<NOME> (mkfs.ext4 -L PIGRECO-INTERNO /dev/sdXN): un disco interno non si formatta mai
 # da qui e le altre sue partizioni (sistema, swap, dati) non compaiono nemmeno.
 DISCHI_INTERNI = os.environ.get('BACKUP_DISCHI_INTERNI', '0').strip().lower() in ('1', 'si', 'sì', 'true', 'yes')
@@ -189,7 +190,7 @@ DISCHI_INTERNI = os.environ.get('BACKUP_DISCHI_INTERNI', '0').strip().lower() in
 def dischi_usb():
     """
     Dischi USB collegati, esclusi quelli senza supporto e quello dei dati; con
-    DISCHI_INTERNI anche i dischi SATA, ridotti alle partizioni PIGRECO-*.
+    DISCHI_INTERNI anche i dischi SATA e NVMe, ridotti alle partizioni PIGRECO-*.
     """
     codice, uscita, _ = comando(['lsblk', '-J', '-b', '-o',
                                  'NAME,MAJ:MIN,TYPE,TRAN,SIZE,VENDOR,MODEL,SERIAL,FSTYPE,LABEL,UUID'])
@@ -202,10 +203,10 @@ def dischi_usb():
     nostro = dispositivo_dati()
     dischi = []
     for d in dati.get('blockdevices', []):
-        interno = d.get('tran') == 'sata' and DISCHI_INTERNI
+        interno = d.get('tran') in ('sata', 'nvme') and DISCHI_INTERNI
         if d.get('type') != 'disk' or (d.get('tran') != 'usb' and not interno) or int(d.get('size') or 0) <= 0:
             continue
-        if not d.get('name', '').startswith('sd'):
+        if not re.fullmatch(r'nvme\d+n\d+' if d.get('tran') == 'nvme' else r'sd[a-z]+', d.get('name', '')):
             continue
         partizioni, complesso = [], False
         contiene_dati = d.get('maj:min') == nostro
@@ -604,8 +605,8 @@ class Servizio:
         self.aggiorna_disco(disco['uuid'], ultima_copia=time.time(), spazio_libero=libero, copie=copie,
                             ultimo_collegamento=time.time())
         lavoro.update(byte_aggiunti=aggiunti, file_copiati=file)
-        return (f"Copia sul disco {disco['nome']}: {file} file nuovi o cambiati, {cp.byte(aggiunti)} aggiunti. "
-                'Puoi staccare il disco.')
+        return (f"Copia sul disco {disco['nome']}: {file} file nuovi o cambiati, {cp.byte(aggiunti)} aggiunti."
+                + ('' if disco.get('interno') else ' Puoi staccare il disco.'))
 
     @staticmethod
     def altre_cartelle():
@@ -666,14 +667,16 @@ class Servizio:
                             verifica_messaggio=problema[:1000] if problema else None)
         if problema:
             raise Errore(f"La verifica del disco {disco['nome']} ha trovato errori: {problema}")
-        return f"Verifica del disco {disco['nome']}: nessun errore. Puoi staccare il disco."
+        return (f"Verifica del disco {disco['nome']}: nessun errore."
+                + ('' if disco.get('interno') else ' Puoi staccare il disco.'))
 
     # ---------- lavori automatici ----------
 
     def pianifica(self):
         """
-        Accoda al massimo un lavoro automatico; True se l'ha accodato.
-        1. turno programmato (anche saltato) non ancora gestito;
+        Accoda un lavoro automatico; True se l'ha accodato.
+        1. turno programmato (anche saltato) non ancora gestito: una copia sul
+           disco USB e una su quello interno, se ci sono tutti e due;
         2. disco appena collegato con l'ultima copia di più di 24 ore fa (una
            volta per collegamento, anche se la copia non riesce);
         3. verifica del disco collegato quando è il momento (al massimo una al giorno).
@@ -695,8 +698,14 @@ class Servizio:
             elif collegati:
                 self.aggiorna_stato(ultimo_turno=turno.strftime('%Y-%m-%d %H:%M'))
                 saltata = ora - inizio > 600
-                return self.accoda('copia', None, f"copia saltata del {turno.strftime('%d/%m/%Y %H:%M')}" if saltata
-                                   else 'copia programmata')
+                motivo = f"copia saltata del {turno.strftime('%d/%m/%Y %H:%M')}" if saltata else 'copia programmata'
+                # Il disco interno è sempre collegato: senza due copie si alternerebbe con quello USB
+                gruppi = [[d for d in collegati if bool(d.get('interno')) is interno] for interno in (False, True)]
+                if not all(gruppi):
+                    return self.accoda('copia', None, motivo)
+                for n, gruppo in enumerate(gruppi):
+                    self.accoda('copia', min(gruppo, key=lambda d: d.get('ultima_copia') or 0)['uuid'], motivo, n > 0)
+                return True
             # nessun disco collegato: si copia appena se ne collega uno
 
         if imp['al_collegamento']:
@@ -722,11 +731,11 @@ class Servizio:
                 return self.accoda('verifica', d['uuid'], f"verifica periodica del disco {d['nome']}")
         return False
 
-    def accoda(self, tipo, uuid, motivo):
+    def accoda(self, tipo, uuid, motivo, altro=False):
         parametri = {'motivo': motivo}
         if uuid:
             parametri['uuid'] = uuid
-        cp.richiedi(tipo, 'automatica', **parametri)
+        cp.richiedi(tipo, 'automatica', altro, **parametri)
         log('INFO', f'Lavoro automatico: {tipo} ({motivo})')
         return True
 
