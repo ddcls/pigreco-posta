@@ -104,6 +104,9 @@ modo definitivo** e da tutte le cartelle; il resto del Cestino non si tocca.
 Un'email che sta anche in una cartella esclusa resta sul gestore. Il Cestino
 deve essere visibile via IMAP (impostazioni di Gmail › Etichette), altrimenti
 non si cancella niente. Il numero delle cancellate è ricontrollato sul gestore.
+Dalla 1.17.2 si lavora a gruppi di 100, al massimo 300 email a giro: Gmail
+interrompe chi ne elimina troppe di seguito. Se succede, al giro dopo si
+finisce il gruppo rimasto nel Cestino prima di sincronizzare.
 
 ## Cartelle
 
