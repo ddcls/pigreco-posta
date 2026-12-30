@@ -442,6 +442,34 @@ a.settings-item { color: inherit; text-decoration: none; }
 .filtro-lettura button:hover { background: var(--selezione); }
 .filtro-lettura button.active { background: var(--selezione); color: var(--accento); font-weight: 700; }
 
+/* Striscia "Stai vedendo solo le email lette" sotto il filtro, nascosta con lui durante una ricerca */
+.avviso-filtro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 10px;
+    margin-top: 8px;
+    padding: 6px 10px;
+    border: 1px solid #e6c65c;
+    border-radius: var(--raggio);
+    background: #fff3c4;
+    color: #5c4400;
+    font-size: 12.5px;
+}
+.avviso-filtro[hidden],
+.filtro-lettura[hidden] + .avviso-filtro { display: none; }
+.avviso-filtro button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .sidebar-content {
     flex: 1;
     min-height: 0;

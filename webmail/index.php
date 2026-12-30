@@ -48,7 +48,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="temi.css?v=1">
-    <link rel="stylesheet" href="style.css?v=2.7">
+    <link rel="stylesheet" href="style.css?v=2.8">
     <link rel="stylesheet" href="archivio.css?v=2.1">
     <link rel="stylesheet" href="contatti.css?v=5">
     <link rel="stylesheet" href="attesa.css?v=1">
@@ -233,6 +233,11 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                     <button type="button" data-stato="tutte" class="active" onclick="cambiaFiltroLettura('tutte')">Tutte</button>
                     <button type="button" data-stato="non_lette" onclick="cambiaFiltroLettura('non_lette')">Non lette</button>
                     <button type="button" data-stato="lette" onclick="cambiaFiltroLettura('lette')">Lette</button>
+                </div>
+                <!-- Striscia: l'elenco è filtrato (mostraFiltroLettura); durante una ricerca la nasconde style.css -->
+                <div class="avviso-filtro" id="avvisoFiltro" role="status" hidden>
+                    <span><i class="fas fa-filter" aria-hidden="true"></i> <span id="avvisoFiltroTesto"></span></span>
+                    <button type="button" onclick="cambiaFiltroLettura('tutte')">Mostra tutte</button>
                 </div>
             </div>
 
@@ -1129,6 +1134,12 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
         function mostraFiltroLettura() {
             document.querySelectorAll('#filtroLettura button').forEach(b =>
                 b.classList.toggle('active', b.dataset.stato === filtroLettura));
+            const avviso = document.getElementById('avvisoFiltro');
+            if (!avviso) return;
+            const filtrato = filtroLettura !== 'tutte';
+            avviso.hidden = !filtrato;
+            document.getElementById('avvisoFiltroTesto').textContent = filtrato
+                ? `Stai vedendo solo le email ${FILTRI_LETTURA[filtroLettura]}` : '';
         }
 
         function cambiaFiltroLettura(stato) {
