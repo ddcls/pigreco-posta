@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.17.4 · dicembre 2026
+Versione 1.17.5 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -261,7 +261,8 @@ testo e allegati.
    Sopra l'elenco, **Tutte** / **Non lette** / **Lette** mostra solo le email di quel tipo; il
    numero in alto e le pagine contano solo quelle. Un'email che apri in **Non lette** resta
    nell'elenco finché non cambi cartella o pagina. La scelta resta anche quando riapri la
-   webmail; durante una ricerca il filtro non vale (la ricerca guarda tutte le email).
+   webmail: finché l'elenco è filtrato, una striscia gialla lo ricorda ("Stai vedendo solo le
+   email lette") e **Mostra tutte** toglie il filtro. Durante una ricerca il filtro non vale (la ricerca guarda tutte le email).
 3. Il testo si vede come è stato scritto (**HTML**); con **Testo** lo vedi in forma semplice. I
    collegamenti nel testo si aprono in una nuova scheda.
 4. Gli allegati sono in alto, subito sotto mittente e data, prima del testo: 👁 mostra
