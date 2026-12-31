@@ -66,6 +66,7 @@ if (!$phpmailerLoaded) {
 
 require_once __DIR__ . '/lib/MailboxService.php';
 require_once __DIR__ . '/lib/FirmeService.php';
+require_once __DIR__ . '/lib/SicurezzaAllegati.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
@@ -217,9 +218,14 @@ function getForwardedAttachments($forwardRef, $indicesToInclude = null) {
     }
 
     $attachments = [];
-    foreach ($result['attachments'] as $index => $att) {
+    foreach (SicurezzaAllegati::applica($result['attachments']) as $index => $att) {
         if ($indicesToInclude !== null && !in_array($index, $indicesToInclude, true)) {
             continue;
+        }
+        // Un allegato ricevuto e bloccato non si inoltra. Nelle bozze ci sono i
+        // file scelti dal PC di chi scrive: quelli non si controllano.
+        if ($folder !== 'draft' && SicurezzaAllegati::bloccato($att)) {
+            throw new Exception('Allegato bloccato perché pericoloso, toglilo per inviare. ' . SicurezzaAllegati::spiega($att));
         }
         if (!isset($att['content'], $att['filename'])) continue;
 

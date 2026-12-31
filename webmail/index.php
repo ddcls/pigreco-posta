@@ -60,6 +60,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <link rel="stylesheet" href="telefono.css?v=1">
     <link rel="stylesheet" href="notifiche.css?v=1">
     <link rel="stylesheet" href="xml-allegati.css?v=2">
+    <link rel="stylesheet" href="allegati-sicurezza.css?v=1">
     <link rel="stylesheet" href="doppie.css?v=1">
     <link rel="stylesheet" href="fontawesome/css/all.min.css">
     <script>
@@ -650,6 +651,9 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                 <div class="settings-sidebar-item" data-settings-panel="doppie" onclick="switchSettingsPanel('doppie')">
                     <i class="fas fa-clone"></i> Email doppie
                 </div>
+                <div class="settings-sidebar-item" data-settings-panel="sblocchi" onclick="switchSettingsPanel('sblocchi')">
+                    <i class="fas fa-shield-alt"></i> Allegati sbloccati
+                </div>
             </div>
 
             <!-- Contenuto pannello attivo -->
@@ -908,6 +912,9 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                 <!-- ============ PANNELLO: EMAIL DOPPIE (doppie.js) ============ -->
                 <div id="settingsPanelDoppie" class="settings-panel"></div>
 
+                <!-- ============ PANNELLO: ALLEGATI SBLOCCATI (allegati-sicurezza.js) ============ -->
+                <div id="settingsPanelSblocchi" class="settings-panel"></div>
+
                 <!-- ============ PANNELLO: LOG ACCESSI (nuovo) ============ -->
                 <div id="settingsPanelLog" class="settings-panel">
                     <div class="identita-actions">
@@ -1110,6 +1117,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
     <script src="notifiche.js?v=1"></script>
     <script src="telefono.js?v=1"></script>
     <script src="xml-allegati.js?v=2"></script>
+    <script src="allegati-sicurezza.js?v=1"></script>
     <?php if (isAdmin()): ?><script src="doppie.js?v=1"></script><?php endif; ?>
         
     <script>
@@ -1855,7 +1863,11 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                             // XML (ricevute PEC, notifiche SdI, fatture, anche .xml.p7m): xml-allegati.js
                             const canPreview = isPreviewable(fileExt) || AllegatoXml.eXml(safeName);
 
-                            attachmentsHtml += '<div class="attachment-card' + (canPreview ? ' previewable' : '') + '">';
+                            // Pericoloso o da aprire con attenzione (allegati-sicurezza.js)
+                            const bloccato = SicurezzaAllegati.livello(att) === 'bloccato';
+
+                            attachmentsHtml += '<div class="attachment-card' + (canPreview && !bloccato ? ' previewable' : '')
+                                + SicurezzaAllegati.classe(att) + '">';
                             attachmentsHtml += '<div class="attachment-icon">' + icon + '</div>';
                             attachmentsHtml += '<div class="attachment-info">';
                             // Il nome del file viene dal mittente: sempre con escape. Nei
@@ -1864,9 +1876,12 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                             const nomeAttr = escapeHtmlAttr(safeName);
                             const scarica = `downloadAttachmentViaFetch('${encJs(currentUser)}', '${encJs(file)}', '${i}', '${encJs(emailFolder)}', nomeAllegatoCorrente(${i}))`;
                             attachmentsHtml += '<div class="attachment-name" title="' + nomeAttr + '">' + escapeHtml(truncateFilename(safeName, 25)) + '</div>';
-                            attachmentsHtml += '<div class="attachment-meta"><span class="attachment-size">' + escapeHtml(size) + '</span><span class="attachment-type">' + escapeHtml(fileType) + '</span></div></div>';
+                            attachmentsHtml += '<div class="attachment-meta"><span class="attachment-size">' + escapeHtml(size) + '</span><span class="attachment-type">' + escapeHtml(fileType) + '</span></div>'
+                                + SicurezzaAllegati.bollino(att, i) + '</div>';
 
-                            if (canPreview) {
+                            if (bloccato) {
+                                attachmentsHtml += SicurezzaAllegati.pulsanteBloccato(i);
+                            } else if (canPreview) {
                                 attachmentsHtml += '<div class="attachment-actions">';
                                 attachmentsHtml += `<button class="btn-preview" onclick="previewAttachment(${i})" title="Visualizza ${nomeAttr}"><i class="fas fa-eye"></i></button>`;
                                 attachmentsHtml += `<button type="button" class="btn-download-small"
@@ -2080,7 +2095,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
          * ✅ Feedback utente con spinner
          * ✅ Logging esplicito per debug
          */
-        function downloadAllAttachments() {
+        function downloadAllAttachments(confermato = false) {
             // ✅ LEGGI SEMPRE l'utente DAL DROPDOWN (fonte di verità)
             const userSelect = document.getElementById('userSelect');
             const requestUser = (userSelect && userSelect.value.trim()) ? userSelect.value.trim() : currentUser;
@@ -2090,9 +2105,11 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                 alert('❌ Impossibile scaricare allegati: dati email incompleti');
                 return;
             }
+            // Allegati da aprire con attenzione o bloccati: prima l'avviso
+            if (!confermato && SicurezzaAllegati.avvisaTutti(() => downloadAllAttachments(true))) return;
 
             // ✅ USA requestUser invece di currentUser nel parametro URL
-            const url = `download_all_attachments.php?user=${encodeURIComponent(requestUser)}&file=${encodeURIComponent(currentEmailFile)}&folder=${encodeURIComponent(emailFolder)}`;
+            const url = `download_all_attachments.php?user=${encodeURIComponent(requestUser)}&file=${encodeURIComponent(currentEmailFile)}&folder=${encodeURIComponent(emailFolder)}${confermato ? '&confermato=1' : ''}`;
             
             // Feedback utente
             const downloadAllBtn = document.getElementById('downloadAllBtn');
@@ -2247,7 +2264,7 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
 
             })
             .then(response => {
-                if (!response.ok) throw new Error('Errore nel download');
+                if (!response.ok) return response.json().catch(() => ({})).then(d => { throw new Error(d.error || 'Errore nel download'); });
                 return response.blob();
             })
             .then(blob => {
@@ -2888,6 +2905,10 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                 }
                 
                 const attachment = data.attachments[index];
+                if (SicurezzaAllegati.livello(attachment) === 'bloccato') {
+                    SicurezzaAllegati.spiega(index);
+                    return;
+                }
                 
                 // Determina tipo file per preview
                 const fileExt = getFileExtension(attachment.filename).toLowerCase();
@@ -3312,8 +3333,15 @@ $nomeUtente = (string)($_SESSION['username'] ?? '');
                     inline: !!att.inline,
                     filename: att.filename || `allegato_${idx}`,
                     size: att.size || 0,
-                    content_type: att.content_type || 'application/octet-stream'
+                    content_type: att.content_type || 'application/octet-stream',
+                    bloccato: SicurezzaAllegati.livello(att) === 'bloccato'
                 })).filter(att => !att.inline);
+                // Quelli bloccati non si inoltrano (send_email.php li rifiuta)
+                const esclusi = forwardedAttachmentsList.filter(att => att.bloccato);
+                if (esclusi.length) {
+                    forwardedAttachmentsList = forwardedAttachmentsList.filter(att => !att.bloccato);
+                    showToast('Non inoltrato perché pericoloso: ' + esclusi.map(a => a.filename).join(', '), 'error');
+                }
                 updateAttachmentPreview();
 
                 // Nascondi il vecchio warning statico (sostituito dalla preview)
@@ -4437,7 +4465,7 @@ function toggleSettingsDropdown(event) {
     }
 
     /**
-     * Attiva il pannello indicato ('mailaccounts', 'account', 'log' o 'doppie') nella
+     * Attiva il pannello indicato ('mailaccounts', 'account', 'log', 'doppie' o 'sblocchi') nella
      * sidebar della finestra Impostazioni, e carica i relativi dati.
      */
     function switchSettingsPanel(panelName) {
@@ -4452,7 +4480,8 @@ function toggleSettingsDropdown(event) {
             mailaccounts: 'settingsPanelMailAccounts',
             account: 'settingsPanelAccount',
             log: 'settingsPanelLog',
-            doppie: 'settingsPanelDoppie'
+            doppie: 'settingsPanelDoppie',
+            sblocchi: 'settingsPanelSblocchi'
         };
         const panelEl = document.getElementById(panelIds[panelName] || panelIds.mailaccounts);
         if (panelEl) panelEl.classList.add('active');
@@ -4463,6 +4492,8 @@ function toggleSettingsDropdown(event) {
             loadAccessLog();
         } else if (panelName === 'doppie') {
             DoppieEmail.mostra(document.getElementById('settingsPanelDoppie'));
+        } else if (panelName === 'sblocchi') {
+            SicurezzaAllegati.registro(document.getElementById('settingsPanelSblocchi'));
         } else {
             loadMailAccounts();
         }
@@ -5695,7 +5726,7 @@ function toggleSettingsDropdown(event) {
      * ✅ Logging esplicito per debug immediato
      * ✅ Gestione errori migliorata con suggerimenti pratici
      */
-    function downloadAttachmentViaFetch(passedUser, passedFile, passedIndex, passedFolder, filename) {
+    function downloadAttachmentViaFetch(passedUser, passedFile, passedIndex, passedFolder, filename, confermato = false) {
         // ✅ IGNORA passedUser e leggi SEMPRE dal dropdown (fonte di verità)
         const userSelect = document.getElementById('userSelect');
         const requestUser = (userSelect && userSelect.value.trim()) ? userSelect.value.trim() : currentUser;
@@ -5704,6 +5735,11 @@ function toggleSettingsDropdown(event) {
         const file = decodeURIComponent(passedFile);
         const index = decodeURIComponent(passedIndex);
         const folder = decodeURIComponent(passedFolder);
+
+        // Allegato da aprire con attenzione: prima l'avviso (allegati-sicurezza.js)
+        const allegato = String(file) === String(currentEmailFile) && currentEmailData?.attachments?.[Number(index)];
+        if (!confermato && allegato && SicurezzaAllegati.avvisa(allegato, () =>
+            downloadAttachmentViaFetch(passedUser, passedFile, passedIndex, passedFolder, filename, true))) return;
         
         // ✅ LOGGING ESPPLICITO PER DEBUG
         // Costruisci URL con parametri corretti
@@ -5714,6 +5750,7 @@ function toggleSettingsDropdown(event) {
             folder: folder,
             disposition: 'attachment'
         });
+        if (confermato) params.set('confermato', '1');
         
         const url = `get_attachment_content.php?${params.toString()}`;
         
@@ -5725,6 +5762,10 @@ function toggleSettingsDropdown(event) {
         })
         .then(response => {
             if (!response.ok) {
+                // 403 e 409: il testo dice perché l'allegato non esce
+                if (response.status === 403 || response.status === 409) {
+                    return response.text().then(t => { throw Object.assign(new Error(t), { spiegato: true }); });
+                }
                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
             return response.blob();
@@ -5749,6 +5790,10 @@ function toggleSettingsDropdown(event) {
         })
         .catch(error => {
             
+            if (error.spiegato) {
+                showToast(error.message, 'error');
+                return;
+            }
             // Messaggio utente contestuale
             let errorMsg = `Impossibile scaricare "${filename}"`;
             if (error.message.includes('404')) {

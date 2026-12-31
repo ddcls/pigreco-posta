@@ -28,10 +28,13 @@
  * - index: indice allegato (0-based, come in get_email_detail.php)
  * - folder: inbox | sent | draft | junk | trash | imap:<nome cartella>
  * - disposition: "attachment" per forzare il download, altrimenti anteprima
+ * - confermato: "1" quando l'utente ha letto l'avviso (allegati "attenzione" e "sospetto", altrimenti 409)
+ * Gli allegati bloccati rispondono 403 (lib/SicurezzaAllegati.php).
  */
 
 require_once __DIR__ . '/check_auth.php';
 require_once __DIR__ . '/lib/MailboxService.php';
+require_once __DIR__ . '/lib/AllegatoRichiesto.php';
 
 function attachmentError($message, $code) {
     http_response_code($code);
@@ -39,49 +42,14 @@ function attachmentError($message, $code) {
     die($message);
 }
 
-$accountParam = requestParam(['account_id', 'user']);
-$uid = (int)requestParam(['uid', 'file']);
-$index = (int)requestParam(['index'], '0');
-$folder = requestParam(['folder'], 'inbox');
-if (!MailboxService::isFolderParam($folder)) {
-    $folder = 'inbox';
+$attachment = allegatoRichiesto('attachmentError');
+if (SicurezzaAllegati::daConfermare($attachment) && requestParam(['confermato']) !== '1') {
+    // La pagina chiede conferma prima (allegati-sicurezza.js): qui arriva solo chi la salta
+    attachmentError('Allegato da aprire con attenzione. ' . SicurezzaAllegati::spiega($attachment), 409);
 }
-
-if ($accountParam === '' || $uid <= 0 || $index < 0) {
-    attachmentError('Parametri non validi', 400);
-}
-
-try {
-    $mailbox = openAuthorizedMailbox($accountParam);
-    if ($mailbox === null) {
-        attachmentError('Account non valido o non autorizzato', 403);
-    }
-    $raw = $mailbox->getRaw($folder, $uid, false);
-    $mailbox->close();
-} catch (Throwable $e) {
-    attachmentError('Errore di lettura dal server di posta: ' . $e->getMessage(), 502);
-}
-
-if ($raw === null) {
-    attachmentError('Email non trovata', 404);
-}
-
-$result = parseRawEmail($raw);
-if (isset($result['error'])) {
-    attachmentError('Errore: ' . $result['error'], 500);
-}
-if (!isset($result['attachments'][$index])) {
-    attachmentError("Allegato non trovato all'indice {$index}", 404);
-}
-
-$attachment = $result['attachments'][$index];
-$content = base64_decode($attachment['content'] ?? '', true);
-if ($content === false) {
-    attachmentError('Errore: contenuto allegato non valido', 500);
-}
-
-$filename = $attachment['filename'] ?? 'allegato';
-$contentType = $attachment['content_type'] ?? 'application/octet-stream';
+$content = $attachment['contenuto'];
+$filename = $attachment['nome'];
+$contentType = $attachment['tipo'] ?: 'application/octet-stream';
 $disposition = requestParam(['disposition']) === 'attachment' ? 'attachment' : 'inline';
 
 if ($disposition === 'inline') {

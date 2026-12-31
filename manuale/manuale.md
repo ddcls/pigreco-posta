@@ -1,6 +1,6 @@
 # PiGreco Posta — Manuale
 
-Versione 1.17.5 · dicembre 2026
+Versione 1.18 · dicembre 2026
 
 PiGreco Posta fa due cose:
 
@@ -268,6 +268,22 @@ testo e allegati.
 4. Gli allegati sono in alto, subito sotto mittente e data, prima del testo: 👁 mostra
    l'anteprima di immagini, PDF e file XML, ⬇ scarica il file, **Scarica tutti (.zip)** li scarica
    insieme.
+
+**Allegati pericolosi.** La webmail guarda che tipo di file è ogni allegato, dal contenuto e non
+solo dal nome, anche dentro gli archivi zip:
+
+| Segno | Quali file | Cosa succede |
+|---|---|---|
+| 🛑 **Bloccato** | Programmi e file di comandi (`.exe`, `.js`, `.vbs`, `.bat`, `.lnk`, `.msi`, `.apk`…), immagini disco (`.iso`, `.img`), anche se hanno un nome finto come `fattura.pdf.exe` | Non si scarica, non si inoltra e l'email non si salva come file. **Perché?** spiega il motivo |
+| ⚠️ **Macro sospetta** | File Office con una macro che parte da sola e lancia programmi o scarica file da Internet | Un avviso forte, poi puoi scaricarlo |
+| ⚠️ **Attenzione** | File Office con altre macro, pagine web (`.html`), archivi e documenti con password, archivi `.rar` e `.7z` | Un avviso, poi puoi scaricarlo |
+
+L'email resta com'è: niente viene cancellato o modificato. Se un file bloccato ti serve davvero,
+chiedi all'amministratore (paragrafo 9.3).
+
+> Non è un antivirus: un allegato senza segni non è per forza sicuro. Se non aspettavi quel file,
+> telefona a chi te lo ha mandato prima di aprirlo. Chi legge la posta con Outlook, Thunderbird o
+> il telefono collegati direttamente alla casella non vede questi avvisi.
 
 **Ricevute PEC, notifiche e fatture elettroniche (file XML).** Con 👁 su un allegato `.xml` o
 `.xml.p7m` lo leggi senza scaricarlo, scritto in italiano chiaro:
@@ -587,6 +603,7 @@ L'amministratore della webmail gestisce caselle e utenti dal menu utente → **I
   sbagliati).
 - **Email doppie**: trova le email presenti più volte nella stessa cartella e sposta le copie in più
   nel Cestino (paragrafo 9.2).
+- **Allegati sbloccati**: gli allegati pericolosi che un amministratore ha sbloccato (paragrafo 9.3).
 
 ### 9.1 Il codice di verifica (secondo fattore)
 
@@ -646,6 +663,19 @@ prende i segni **letta**, **importante** e **risposta** delle altre. Le copie va
 **Cestino**: niente si cancella definitivamente, e un'email spostata per errore si rimette a posto
 dal Cestino. Nel Cestino il controllo mostra i doppioni ma non sposta niente: lì si cancellano a
 mano.
+
+### 9.3 Sbloccare un allegato pericoloso
+
+Un allegato 🛑 **Bloccato** (paragrafo 5.1) lo può sbloccare solo un amministratore. Prima telefona a
+chi lo ha mandato e controlla che lo abbia mandato davvero. Poi:
+
+1. apri l'email e premi **Perché?** sull'allegato;
+2. premi **Sblocca…**, scrivi **SBLOCCA** e conferma.
+
+Da quel momento chi vede l'email può scaricarlo, dopo un avviso. Lo sblocco vale per quel file: lo
+stesso file è sbloccato anche nelle altre email, uno diverso con lo stesso nome no. In
+**Impostazioni › Allegati sbloccati** resta scritto chi lo ha sbloccato, quando e da quale email;
+**Blocca di nuovo** toglie lo sblocco.
 
 ---
 
@@ -874,4 +904,5 @@ I passi dell'installazione sono nella guida di PiGreco Archivio (`INSTALLA-DEBIA
 | Un disco USB "non si può usare" | È aperto sul desktop o in uso (smontalo e riprova), oppure contiene volumi speciali (LVM, cifrati) |
 | "Il disco è in uso" preparando un disco | Smontalo dal desktop (**Smonta**), aspetta qualche secondo e riprova |
 | "Sul disco ci sono copie di PiGreco … non si formatta" | È un disco di backup: ricollegalo, deve comparire come già preparato (**Usa questo disco**) |
+| "Allegato bloccato" su un file che ti serve | Lo sblocca un amministratore (paragrafo 9.3). Oppure chiedi a chi lo manda un altro formato, per esempio PDF |
 | L'email di prova degli avvisi non parte | Controlla server, porta e sicurezza (465 SSL, 587 STARTTLS) e utente e password della casella |

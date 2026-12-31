@@ -22,11 +22,14 @@
 /**
  * Download di tutti gli allegati di un'email come ZIP.
  *
- * Parametri GET: account_id (o "user"), file (o "uid"), folder.
+ * Parametri GET: account_id (o "user"), file (o "uid"), folder, confermato ("1"
+ * se l'utente ha letto l'avviso sugli allegati da aprire con attenzione).
+ * Quelli bloccati restano fuori, elencati in FILE BLOCCATI.txt.
  */
 
 require_once __DIR__ . '/check_auth.php';
 require_once __DIR__ . '/lib/MailboxService.php';
+require_once __DIR__ . '/lib/SicurezzaAllegati.php';
 
 error_reporting(0);
 ini_set('display_errors', 0);
@@ -67,6 +70,16 @@ if (empty($result['attachments'])) {
     zipError('Nessun allegato trovato', 404);
 }
 
+$allegati = SicurezzaAllegati::applica($result['attachments']);
+$bloccati = array_filter($allegati, [SicurezzaAllegati::class, 'bloccato']);
+$permessi = array_diff_key($allegati, $bloccati);
+if (!$permessi) {
+    zipError('Tutti gli allegati sono bloccati perché pericolosi', 403);
+}
+if (array_filter($permessi, [SicurezzaAllegati::class, 'daConfermare']) && requestParam(['confermato']) !== '1') {
+    zipError('Alcuni allegati sono da aprire con attenzione: serve la conferma', 409);
+}
+
 $zipFilename = 'allegati_' . date('Y-m-d_H-i-s') . '_' . uniqid() . '.zip';
 $zipPath = sys_get_temp_dir() . '/' . $zipFilename;
 
@@ -75,7 +88,13 @@ if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
     zipError('Impossibile creare il file ZIP', 500);
 }
 
-foreach ($result['attachments'] as $attachment) {
+if ($bloccati) {
+    $zip->addFromString('FILE BLOCCATI.txt', "Questi allegati non sono nello ZIP perché pericolosi:\r\n\r\n- "
+        . implode("\r\n- ", array_map([SicurezzaAllegati::class, 'spiega'], $bloccati))
+        . "\r\n\r\nL'amministratore della webmail può sbloccarli dall'email.\r\n");
+}
+
+foreach ($permessi as $attachment) {
     $content = base64_decode($attachment['content'] ?? '', true);
     if ($content === false) {
         continue;

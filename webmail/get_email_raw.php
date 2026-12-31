@@ -24,10 +24,13 @@
  *
  * Parametri POST: account_id (o "user"), file (o "uid"), folder.
  * Il messaggio viene letto via IMAP senza segnarlo come letto.
+ * Se contiene allegati bloccati (lib/SicurezzaAllegati.php) non si scarica, 403.
+ * Con scopo=archivia sì: PiGreco Archivio conserva l'originale intatto, che è la prova.
  */
 
 require_once __DIR__ . '/check_auth.php';
 require_once __DIR__ . '/lib/MailboxService.php';
+require_once __DIR__ . '/lib/SicurezzaAllegati.php';
 error_reporting(0);
 ini_set('display_errors', 0);
 
@@ -62,6 +65,15 @@ try {
 
     if ($raw === null) {
         rawError('Email non trovata', 404);
+    }
+
+    if (requestParam(['scopo']) !== 'archivia') {
+        $bloccati = array_filter(SicurezzaAllegati::applica(parseRawEmail($raw)['attachments'] ?? []),
+            [SicurezzaAllegati::class, 'bloccato']);
+        if ($bloccati) {
+            rawError('L\'email contiene allegati bloccati perché pericolosi ('
+                . implode(', ', array_column($bloccati, 'filename')) . '): non si può salvare come file', 403);
+        }
     }
 
     header('Content-Type: message/rfc822');

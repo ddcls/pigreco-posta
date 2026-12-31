@@ -40,6 +40,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     default-mysql-client \
     && rm -rf /var/lib/apt/lists/*
 
+# oletools (olevba): che cosa fanno le macro dei file Office allegati, senza
+# eseguirle (webmail/controllo_allegati.py). Solo le librerie che servono, tutte
+# in Python, versioni e impronte fissate; pip non resta nell'immagine.
+COPY oletools.txt /tmp/oletools.txt
+RUN apt-get update && apt-get install -y --no-install-recommends python3-pip \
+    && pip3 install --no-cache-dir --no-deps --require-hashes --only-binary :all: \
+        --target /opt/oletools -r /tmp/oletools.txt \
+    && (python3 -m compileall -qq /opt/oletools || true) \
+    && apt-get purge -y --auto-remove python3-pip \
+    && rm -rf /var/lib/apt/lists/* /tmp/oletools.txt
+
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 RUN docker-php-ext-install -j$(nproc) mysqli zip xsl

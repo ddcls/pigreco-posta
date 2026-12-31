@@ -48,6 +48,7 @@ register_shutdown_function(function() {
 
 require_once __DIR__ . '/check_auth.php';
 require_once __DIR__ . '/lib/MailboxService.php';
+require_once __DIR__ . '/lib/SicurezzaAllegati.php';
 header('Content-Type: application/json; charset=utf-8');
 
 const MAX_EMAIL_SIZE = 100 * 1024 * 1024;
@@ -112,6 +113,14 @@ try {
         }
         unset($allegato);
     }
+
+    // Alla pagina serve l'elenco, non il contenuto: i file escono solo da
+    // get_attachment_content.php, che si ferma davanti a quelli bloccati
+    $result['attachments'] = SicurezzaAllegati::applica($result['attachments'] ?? []);
+    foreach ($result['attachments'] as &$allegato) {
+        unset($allegato['content']);
+    }
+    unset($allegato);
 
     $result['file'] = (string)$uid;
     $result['file_size'] = strlen($raw);
