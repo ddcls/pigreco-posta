@@ -45,6 +45,7 @@ import os
 import re
 import json
 import base64
+import hashlib
 import email
 import email.policy
 import traceback
@@ -508,6 +509,21 @@ def text_to_html(text):
     return '<pre style="white-space:pre-wrap;word-wrap:break-word;">' + html + '</pre>'
 
 
+def aggiungi_controllo(allegati):
+    """Esito di controllo_allegati.py in ogni allegato. Se il controllo non parte l'email si legge
+    lo stesso e gli allegati risultano non controllati."""
+    try:
+        import controllo_allegati
+        esiti = controllo_allegati.controlla([(a['filename'], base64.b64decode(a['content'])) for a in allegati])
+    except Exception as e:
+        sys.stderr.write(f'controllo degli allegati non riuscito: {type(e).__name__}: {e}\n')
+        esiti = [{'livello': 'attenzione', 'motivi': ['non controllato: il controllo non è partito'],
+                  'non_controllato': True, 'sha256': hashlib.sha256(base64.b64decode(a['content'])).hexdigest()}
+                 for a in allegati]
+    for a, esito in zip(allegati, esiti):
+        a['controllo'] = esito
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Funzione principale di parsing
 # ──────────────────────────────────────────────────────────────────────────────
@@ -584,6 +600,9 @@ def parse_email_bytes(raw):
         # Se c'è solo testo, genera HTML basilare
         if not result['html_body'] and result['text_body']:
             result['html_body'] = text_to_html(result['text_body'])
+
+        # Allegati pericolosi: 'controllo' = {livello, motivi, sha256} in ogni allegato
+        aggiungi_controllo(result['attachments'])
 
         # Rimuovi campi interni prima dell'output
         result.pop('_fallback_text', None)

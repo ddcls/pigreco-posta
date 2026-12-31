@@ -19,15 +19,18 @@
  * <https://www.gnu.org/licenses/>.
  */
 
+require_once __DIR__ . '/SicurezzaAllegati.php';
+
 /**
  * L'allegato indicato dalla richiesta (account_id o user, file o uid, index,
  * folder), letto dalla casella dopo il controllo dell'autorizzazione.
- * Usato da xml_allegato.php e fattura_allegato.php.
+ * Usato da tutti gli endpoint che danno un allegato: con $soloPermessi quelli
+ * bloccati (SicurezzaAllegati) non escono, errore 403.
  *
  * @param callable(string, int): never $errore risponde e termina
- * @return array{nome:string, tipo:string, contenuto:string}
+ * @return array{nome:string, tipo:string, contenuto:string, filename:string, controllo:array, mittente:string, oggetto:string}
  */
-function allegatoRichiesto(callable $errore): array
+function allegatoRichiesto(callable $errore, bool $soloPermessi = true): array
 {
     $accountParam = requestParam(['account_id', 'user']);
     $uid = (int)requestParam(['uid', 'file']);
@@ -65,6 +68,12 @@ function allegatoRichiesto(callable $errore): array
         $errore('Allegato non trovato', 404);
     }
 
+    $allegato = SicurezzaAllegati::applica([$allegato])[0];
+    if ($soloPermessi && SicurezzaAllegati::bloccato($allegato)) {
+        $errore('Allegato bloccato perché pericoloso. ' . SicurezzaAllegati::spiega($allegato)
+            . ". Se serve davvero, chiedi all'amministratore della webmail di sbloccarlo.", 403);
+    }
+
     $contenuto = base64_decode($allegato['content'] ?? '', true);
     if ($contenuto === false) {
         $errore('Contenuto dell\'allegato non valido', 500);
@@ -74,5 +83,9 @@ function allegatoRichiesto(callable $errore): array
         'nome' => (string)($allegato['filename'] ?? 'allegato'),
         'tipo' => (string)($allegato['content_type'] ?? ''),
         'contenuto' => $contenuto,
+        'filename' => (string)($allegato['filename'] ?? 'allegato'),
+        'controllo' => $allegato['controllo'],
+        'mittente' => (string)($email['from'] ?? ''),
+        'oggetto' => (string)($email['subject'] ?? ''),
     ];
 }

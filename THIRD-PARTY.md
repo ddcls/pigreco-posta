@@ -21,3 +21,5 @@ PiGreco Posta is licensed under the AGPL-3.0 (see [LICENSE](LICENSE)). It bundle
 | Dovecot | `debian:bookworm-slim` (`dovecot-imapd`) | MIT and LGPL-2.1 |
 | isync / mbsync | `debian:bookworm-slim` (`isync`) | GPL-2.0-or-later |
 | Python 3 | Debian package | PSF License |
+| [oletools](https://github.com/decalage2/oletools) 0.60.2, [olefile](https://github.com/decalage2/olefile) 0.47 | PyPI, webmail image (`/opt/oletools`) | BSD-2-Clause |
+| [pyparsing](https://github.com/pyparsing/pyparsing) 3.3.4, [colorclass](https://github.com/matthewdeanmartin/colorclass) 2.2.2 | PyPI, webmail image (`/opt/oletools`) | MIT |

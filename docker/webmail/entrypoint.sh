@@ -103,6 +103,12 @@ if [[ "$(mysql_root -N -e "SELECT COUNT(*) FROM information_schema.TABLES
     mysql_root "$DB_NAME" < "$APP/migrations/008_contatti.sql"
 fi
 
+if [[ "$(mysql_root -N -e "SELECT COUNT(*) FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = '${DB_NAME}' AND TABLE_NAME = 'allegati_sbloccati'")" == "0" ]]; then
+    echo "Applico migrations/009_allegati_sbloccati.sql (allegati pericolosi sbloccati)..."
+    mysql_root "$DB_NAME" < "$APP/migrations/009_allegati_sbloccati.sql"
+fi
+
 if [[ "$(mysql_root -N "$DB_NAME" -e "SELECT COUNT(*) FROM users")" == "0" ]]; then
     # Password casuale mai mostrata: va impostata con reset_admin_password.php
     HASH=$(php -r 'echo password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT);')

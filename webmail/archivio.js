@@ -203,7 +203,7 @@ const ArchiviaEmail = {
         const r = await fetch('get_email_raw.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `user=${encodeURIComponent(account)}&file=${encodeURIComponent(currentEmailFile)}&folder=${encodeURIComponent(emailFolder)}`,
+            body: `user=${encodeURIComponent(account)}&file=${encodeURIComponent(currentEmailFile)}&folder=${encodeURIComponent(emailFolder)}&scopo=archivia`,
         });
         if (!r.ok) throw new Error('Impossibile leggere l\'email dalla casella');
         this.eml = await r.blob();

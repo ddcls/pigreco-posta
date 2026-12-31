@@ -1,0 +1,86 @@
+/*
+ * PiGreco Posta
+ * Copyright (C) 2026 Criscione Enzo
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * Questo programma è software libero: puoi ridistribuirlo e/o modificarlo
+ * secondo i termini della GNU Affero General Public License come pubblicata
+ * dalla Free Software Foundation, versione 3 della licenza o (a tua scelta)
+ * qualsiasi versione successiva.
+ *
+ * Questo programma è distribuito nella speranza che sia utile, ma SENZA
+ * ALCUNA GARANZIA; senza neppure la garanzia implicita di COMMERCIABILITÀ
+ * o di IDONEITÀ PER UN PARTICOLARE SCOPO. Vedi la GNU Affero General
+ * Public License per i dettagli.
+ *
+ * Dovresti aver ricevuto una copia della GNU Affero General Public License
+ * insieme a questo programma (file LICENSE). In caso contrario, vedi
+ * <https://www.gnu.org/licenses/>.
+ */
+
+/* Allegati pericolosi (allegati-sicurezza.js) */
+.attachment-card.allegato-bloccato { border-color: var(--pericolo); background: var(--pericolo-chiaro); }
+.attachment-card.allegato-attenzione { border-color: #e0b000; background: var(--avviso-chiaro); }
+.allegato-bollino {
+    margin-top: 3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--testo);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: underline dotted;
+    cursor: pointer;
+}
+.btn-download-attachment.btn-allegato-bloccato { background: var(--pericolo); border-color: var(--pericolo); color: #fff; }
+
+.allegato-avviso-sfondo {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, .5);
+}
+.allegato-avviso {
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px 22px;
+    border-radius: var(--raggio);
+    background: var(--bianco);
+    color: var(--testo);
+    font-size: 15px;
+    line-height: 1.45;
+}
+.allegato-avviso h3 { margin: 0 0 12px; font-size: 19px; }
+.allegato-avviso p { margin: 0 0 10px; }
+.allegato-avviso ul { margin: 0 0 12px; padding-left: 20px; }
+.allegato-avviso li, .allegato-avviso-nome, .allegato-avviso-mittente { overflow-wrap: anywhere; }
+.allegato-avviso-nome { font-weight: 700; }
+.allegato-avviso-mittente { color: var(--testo-secondario); font-size: 14px; }
+.allegato-avviso-forte { color: var(--pericolo); font-weight: 600; }
+.allegato-avviso-forte:empty { display: none; }
+.allegato-avviso input { width: 130px; padding: 6px 8px; border: 1px solid var(--bordo); border-radius: var(--raggio); font: inherit; }
+.allegato-avviso-pulsanti { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.allegato-avviso-pulsanti button {
+    padding: 9px 16px;
+    border: 1px solid var(--bordo);
+    border-radius: var(--raggio);
+    background: var(--bianco);
+    color: var(--testo);
+    font: inherit;
+    cursor: pointer;
+}
+.allegato-avviso-pulsanti .principale { background: var(--accento); border-color: var(--accento); color: #fff; }
+.allegato-avviso-pulsanti .rischio { border-color: var(--pericolo); color: var(--pericolo); }
+.allegato-avviso-pulsanti button:disabled { opacity: .6; }
+
+.sblocchi-esito { overflow-x: auto; }
+.sblocchi-tabella { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sblocchi-tabella th, .sblocchi-tabella td { padding: 8px; border-bottom: 1px solid var(--bordo); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
